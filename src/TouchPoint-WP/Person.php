@@ -45,6 +45,7 @@ use WP_User;
  * @property-read ?WP_Term resCode  The ResCode taxonomy, if present
  * @property ?int          rescode_term_id   The ResCode term ID
  * @property ?int          genderId   The Gender ID (from TouchPoint)
+ * @api
  */
 class Person extends WP_User implements api, JsonSerializable, module, updatesViaCron, actionButtons
 {
@@ -72,6 +73,10 @@ class Person extends WP_User implements api, JsonSerializable, module, updatesVi
 
 	private static array $_peopleWhoNeedWpIdUpdatedInTouchPoint = [];
 
+	/**
+	 * @var int The person's PeopleId in TouchPoint.
+	 * @api
+	 */
 	public int $peopleId;
 	public int $familyId;
 
@@ -566,6 +571,7 @@ class Person extends WP_User implements api, JsonSerializable, module, updatesVi
 	 * no membership exists.
 	 *
 	 * @return InvolvementMembership[]|InvolvementMembership
+	 * @api
 	 */
 	public function getInvolvementMemberships(?int $iid = null)
 	{
@@ -1247,6 +1253,7 @@ class Person extends WP_User implements api, JsonSerializable, module, updatesVi
 	 * @param bool    $absoluteLinks
 	 *
 	 * @return StringableArray
+	 * @api
 	 */
 	public function getActionButtons(?string $context = null, string $btnClass = "", bool $withTouchPointLink = true, bool $absoluteLinks = false): StringableArray
 	{

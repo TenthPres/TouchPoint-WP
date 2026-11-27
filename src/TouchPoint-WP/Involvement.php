@@ -45,6 +45,8 @@ use WP_Term;
 
 /**
  * Fundamental object meant to correspond to an Involvement in TouchPoint
+ *
+ * @api
  */
 class Involvement extends PostTypeCapable implements api, updatesViaCron, module, JsonSerializable, involvementMeetingCommon
 {
@@ -93,11 +95,16 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	protected ?int $genderId = null;
 	public ?string $color = "#999999";
 
+	/**
+	 * @var string The name of the Involvement.
+	 * @api
+	 */
 	public string $name;
 	public int $invId;
 
 	/**
 	 * @var string The Involvement Type is the post Type WITHOUT the possible prefix.
+	 * @api
 	 */
 	public string $invType;
 
@@ -1256,6 +1263,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @param ?string $postType Accepts either the post type string, or the inv type string
 	 *
 	 * @return ?Involvement_PostTypeSettings
+	 * @api
 	 */
 	public static function getSettingsForPostType(?string $postType): ?Involvement_PostTypeSettings
 	{
@@ -1375,6 +1383,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @param array|string $params
 	 *
 	 * @return string
+	 * @api
 	 */
 	public static function filterShortcode($params = []): string
 	{
@@ -1441,6 +1450,15 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	}
 
 
+	/**
+	 * Adjust the provided query so it lists Involvements, as appropriate for an archive or a shortcode.
+	 *
+	 * @param WP_Query $q      The query to modify.  Modified in place.
+	 * @param array    $params Shortcode-style parameters, such as 'type'.  If no type is given on a post type archive,
+	 *                         the archive's post type is used.
+	 *
+	 * @api
+	 */
 	public static function doInvolvementList(WP_Query $q, $params = []): void
 	{
 		$q->set('posts_per_page', -1);
@@ -2043,6 +2061,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @return ?Involvement
 	 *
 	 * @throws TouchPointWP_Exception If the involvement can't be created from the post, an exception is thrown.
+	 * @api
 	 */
 	public static function fromPost(WP_Post $post): ?Involvement
 	{
@@ -2455,6 +2474,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 
 	/**
 	 * @param object $geo Set a geo object to use for distance comparisons.  Needs to be called before getDistance()
+	 * @api
 	 */
 	public static function setComparisonGeo(object $geo): void
 	{
@@ -2497,6 +2517,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @param WP_Post|Involvement $b
 	 *
 	 * @return int
+	 * @api
 	 */
 	public static function sortPosts(WP_Post|Involvement $a, WP_Post|Involvement $b): int
 	{
@@ -2550,6 +2571,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @return string
 	 *
 	 * @noinspection PhpUnusedParameterInspection WordPress API
+	 * @api
 	 */
 	public static function mapShortcode($params = [], string $content = ""): string
 	{
@@ -2625,6 +2647,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * Indicates whether a map of a single Involvement can be displayed.
 	 *
 	 * @return bool
+	 * @api
 	 */
 	public function hasGeo(): bool
 	{
@@ -3945,6 +3968,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 *
 	 * @since 0.0.11
 	 * @since 0.0.96 Changed to use NotableAttributes class, which is a StringableArray.
+	 * @api
 	 */
 	public function notableAttributes(array|StringableArray $exclude = []): NotableAttributes
 	{
@@ -4044,6 +4068,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @param bool        $includeRegister Set false to exclude the register button.
 	 *
 	 * @return StringableArray
+	 * @api
 	 */
 	public function getActionButtons(?string $context = null, string $btnClass = "", bool $withTouchPointLink = true, bool $absoluteLinks = false, bool $includeRegister = true): StringableArray
 	{

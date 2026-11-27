@@ -15,6 +15,8 @@ if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 
 /**
  * Enables a class to have Extra Values.  Defines several abstract methods that must be implemented.
+ *
+ * @api
  */
 trait extraValues
 {
@@ -23,6 +25,7 @@ trait extraValues
 
 	/**
 	 * @return ?ExtraValueHandler
+	 * @api
 	 */
 	public function ExtraValues(): ?ExtraValueHandler
 	{
