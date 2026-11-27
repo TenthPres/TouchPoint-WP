@@ -160,7 +160,7 @@ class Involvement_PostTypeSettings
 	 *
 	 * @param string $what The name of the setting.
 	 *
-	 * @return mixed The value of the setting, or TouchPointWP_Settings::UNDEFINED_PLACEHOLDER if there is no such setting.
+	 * @return mixed The value of the setting, or Settings::UNDEFINED_PLACEHOLDER if there is no such setting.
 	 *
 	 * @api
 	 */
