@@ -811,6 +811,10 @@ class TouchPointWP
 		// Table for receiving info from other sites that use this plugin
 		if (self::isTenth()) {
 			$tableName = $wpdb->base_prefix . TouchPointWP::TABLE_STATS;
+			// LEGACY-GROUPING: The meetingGroupingApproach column is telemetry for retiring the previous grouping behavior.
+			// It can be dropped with that behavior.  (This isn't commented in the SQL, which dbDelta parses.)
+			// 0 means it wasn't reported, which is what versions that don't send it get.  1 is the previous approach, and
+			// 2 is the current one.  It replaces meetingGroupingLegacy, which dbDelta leaves in place and can be dropped.
 			$sql = "CREATE TABLE $tableName (
 				installId varchar(36) NOT NULL,
 				privateKey varchar(36) NOT NULL,
@@ -844,7 +848,7 @@ class TouchPointWP
 				partnerPosts int(10) DEFAULT 0,
 				userAuths int(10) DEFAULT 0,
 				softAuths int(10) DEFAULT 0,
-				meetingGroupingLegacy tinyint(1) DEFAULT 0,
+				meetingGroupingApproach tinyint(1) DEFAULT 0,
 
 				PRIMARY KEY  (installId)
 			)";
@@ -1993,7 +1997,7 @@ class TouchPointWP
 	 * Returns an array of objects that correspond to TouchPoint Involvement Types.  Each Involvement Type has an id and
 	 * a description.
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 *
 	 * @returns object[]
 	 */

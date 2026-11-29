@@ -12,13 +12,14 @@ if ( ! defined('ABSPATH')) {
 if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 	require_once "jsInstantiation.php";
 	require_once "jsonLd.php";
-	require_once "Interfaces/involvementMeetingCommon.php";
+	require_once "InvolvementOrMeeting.php";
+	require_once "Interfaces/listsPosts.php";
 	require_once "Interfaces/updatesViaCron.php";
 	require_once "Utilities.php";
 	require_once "Involvement_PostTypeSettings.php";
 	require_once "MeetingArray.php";
 	require_once "Meeting_GroupingPlanner.php";
-	require_once "Meeting_GroupingWriter.php";
+	require_once "meeting_GroupingWriter.php";
 }
 
 use DateInterval;
@@ -28,7 +29,7 @@ use Exception;
 use JsonSerializable;
 use stdClass;
 use tp\TouchPointWP\Interfaces\api;
-use tp\TouchPointWP\Interfaces\involvementMeetingCommon;
+use tp\TouchPointWP\Interfaces\listsPosts;
 use tp\TouchPointWP\Interfaces\module;
 use tp\TouchPointWP\Interfaces\updatesViaCron;
 use tp\TouchPointWP\Utilities\DateFormats;
@@ -48,11 +49,11 @@ use WP_Term;
 /**
  * Fundamental object meant to correspond to an Involvement in TouchPoint
  */
-class Involvement extends PostTypeCapable implements api, updatesViaCron, module, JsonSerializable, involvementMeetingCommon
+class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, module, JsonSerializable, listsPosts
 {
 	use jsInstantiation;
 	use jsonLd;
-	use Meeting_GroupingWriter;
+	use meeting_GroupingWriter;
 
 	public const SHORTCODE_MAP = TouchPointWP::SHORTCODE_PREFIX . "Inv-Map";
 	public const SHORTCODE_FILTER = TouchPointWP::SHORTCODE_PREFIX . "Inv-Filters";
@@ -69,7 +70,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * posts aren't shown anywhere; they exist so the child's Involvement object (for Register and RSVP buttons, for
 	 * example) can be created for its meetings.
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 */
 	public const POST_STATUS_HIDDEN = TouchPointWP::HOOK_PREFIX . "hidden_resource";
 
@@ -84,6 +85,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 
 	protected const MEETING_STRATEGY_NONE = 0;
 	protected const MEETING_STRATEGY_SINGLE = 1;
+	/** LEGACY-GROUPING: @deprecated 0.2.1 Only used by the previous grouping behavior.  Remove it when that behavior is retired. */
 	protected const MEETING_STRATEGY_MULTIPLE = 2;
 
 	public const CRON_HOOK = TouchPointWP::HOOK_PREFIX . "inv_cron_hook";
@@ -533,6 +535,9 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 			if (is_post_type_archive($postTypesToFilter) && file_exists(
 					TouchPointWP::$dir . '/src/templates/involvement-archive.php'
 				)) {
+				if (have_posts()) {
+					self::useVisitorLocation(); // Before the template outputs anything, so the cache headers can be sent.
+				}
 				return TouchPointWP::$dir . '/src/templates/involvement-archive.php';
 			}
 
@@ -981,7 +986,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * Get the schedule of this involvement's current or next Edition, as whole days (such as "Fri, Nov 6 - Sun,
 	 * Nov 8").  Returns null if it has no Edition that hasn't ended.
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 *
 	 * @return ?string
 	 */
@@ -1508,7 +1513,63 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	}
 
 
-	public static function doInvolvementList(WP_Query $q, $params = []): void
+	/**
+	 * Get ready to sort by distance from the visitor, if their location is already known.  A page that does is different
+	 * for each visitor, so it can only be cached privately.  That's sent in a header, so this needs to be called before
+	 * the page outputs anything.
+	 *
+	 * @return void
+	 *
+	 * @since 0.2.2 Added
+	 */
+	public static function useVisitorLocation(): void
+	{
+		$userLoc = TouchPointWP::instance()->geolocate(false);
+		if ($userLoc !== false) {
+			// we have a viable location. Use it for sorting by distance.
+			self::setComparisonGeo($userLoc);
+			if ( ! headers_sent()) { // Depending on when this was called, it may be too late.
+				TouchPointWP::doCacheHeaders(TouchPointWP::CACHE_PRIVATE);
+			}
+		}
+	}
+
+
+	/**
+	 * Print the list of involvements for an archive page, such as the default archive template.  This is
+	 * doList(), and then returns the query to what it was before the list changed it, so the rest of the page
+	 * doesn't take it for a taxonomy archive.
+	 *
+	 * @param WP_Query $q The archive's query.
+	 *
+	 * @return void
+	 *
+	 * @since 0.2.2 Added
+	 */
+	public static function doArchiveList(WP_Query $q): void
+	{
+		self::doList($q);
+
+		wp_reset_query();
+		$taxQuery                   = [[]];
+		$q->tax_query->queries      = $taxQuery;
+		$q->query_vars['tax_query'] = $taxQuery;
+		$q->is_tax                  = false;  // prevents templates from thinking this is a taxonomy archive
+	}
+
+
+	/**
+	 * Print the list items for the involvements in a query, grouped as the involvement type's settings say.  This
+	 * changes the query, so it can show all of the involvements, in order.
+	 *
+	 * @param WP_Query $q      The query whose involvements are listed.
+	 * @param array    $params The list's parameters, which the list item can use.  (e.g. `itemclass`)
+	 *
+	 * @return void
+	 *
+	 * @since 0.2.2 Renamed from doInvolvementList()
+	 */
+	public static function doList(WP_Query $q, array $params = []): void
 	{
 		$q->set('posts_per_page', -1);
 		$q->set('nopaging', true);
@@ -1583,15 +1644,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 			}
 		}
 
-		// Prepare to sort by distance if location is already cached.
-		$userLoc = TouchPointWP::instance()->geolocate(false);
-		if ($userLoc !== false) {
-			// we have a viable location. Use it for sorting by distance.
-			Involvement::setComparisonGeo($userLoc);
-			if ( ! headers_sent()) { // Depending on when this was called, it may be too late.
-				TouchPointWP::doCacheHeaders(TouchPointWP::CACHE_PRIVATE);
-			}
-		}
+		self::useVisitorLocation();
 
 		$containerClass = $params['class'] ?? [];
         if (is_array($containerClass)) {
@@ -1651,6 +1704,19 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 
 			wp_reset_query();
 		}
+	}
+
+	/**
+	 * @param WP_Query $q
+	 * @param array    $params
+	 *
+	 * @return void
+	 *
+	 * @deprecated 0.2.2 Use doList(), which this calls.
+	 */
+	public static function doInvolvementList(WP_Query $q, array $params = []): void
+	{
+		self::doList($q, $params);
 	}
 
 	/**
@@ -1736,7 +1802,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 			$q = new WP_Query();
 		}
 		ob_start();
-		self::doInvolvementList($q, $params);
+		self::doList($q, $params);
 		$render = ob_get_clean();
 
 		if (trim($render) == "") {
@@ -3410,6 +3476,11 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	/**
 	 * Compute the slug strategy for a set of meetings.
 	 *
+	 * LEGACY-GROUPING: Only the previous grouping behavior uses this.  The current behavior chooses slugs in
+	 * meeting_GroupingWriter::assignSlugs().
+	 *
+	 * @deprecated 0.2.1 Only used by the previous grouping behavior.  Remove it when that behavior is retired.
+	 *
 	 * @param apiMeeting[] $set An array of Meeting objects, grouped by their start date.
 	 *
 	 * @noinspection PhpUndefinedClassInspection
@@ -3668,6 +3739,8 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	): array {
 		/** @var ?Meeting_GroupingSettings $rule */
 		$rule = $inv->_grouping ?? null;
+		// LEGACY-GROUPING: Sites that had collections from the previous behavior when they upgraded can keep using it.
+		// When it's retired, this early return goes, and updateMeetingsForInvolvement() only handles zero or one meeting.
 		if ($rule === null || $rule->legacy) {
 			return self::updateMeetingsForInvolvement($post, $inv, $typeSets, $imagePostId, $verbose, $applyChanges);
 		}
@@ -3689,6 +3762,19 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 		// If the involvement's post was the meeting's post, it isn't anymore.
 		self::doMeetingMetaUpdates($post, null, false, $verbose, $applyChanges);
 
+		// Hidden posts for the included child involvements.  They come first, so that their images are known when the
+		// meeting posts are written.  A post that's also a meeting's post isn't treated as the child's post (see
+		// updateHiddenChildPost()), so it doesn't matter that the plan hasn't been written yet.
+		$keep          = [];
+		$childImageIds = [];
+		foreach ($structure as $child) {
+			$childImageId = 0;
+			$keep         = [...$keep, ...self::updateHiddenChildPost($child, $typeSets, $verbose, $applyChanges, $childImageId)];
+			if ($childImageId > 0) {
+				$childImageIds[$child->involvementId] = $childImageId;
+			}
+		}
+
 		$owner           = clone $inv;
 		$owner->meetings = $own;
 		$involvements    = [$owner, ...$structure];
@@ -3702,22 +3788,20 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 			Meeting_GroupingSettings::clusterGap()
 		);
 
-		$keep = self::writeGroupingPlan(
-			$post,
-			$owner,
-			$involvements,
-			$planner->plan(),
-			$typeSets,
-			$imagePostId,
-			$verbose,
-			$applyChanges
-		);
-
-		// Hidden posts for the included child involvements.  This comes after the plan is written, so that combined
-		// posts adopted as meeting posts are no longer found as the child's post.
-		foreach ($structure as $child) {
-			$keep = [...$keep, ...self::updateHiddenChildPost($child, $typeSets, $verbose, $applyChanges)];
-		}
+		$keep = [
+			...$keep,
+			...self::writeGroupingPlan(
+				$post,
+				$owner,
+				$involvements,
+				$planner->plan(),
+				$typeSets,
+				$imagePostId,
+				$childImageIds,
+				$verbose,
+				$applyChanges
+			)
+		];
 
 		return [$post->ID, ...$keep];
 	}
@@ -3730,6 +3814,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 * @param Involvement_PostTypeSettings $typeSets
 	 * @param bool                         $verbose
 	 * @param bool                         $applyChanges
+	 * @param int                          $imageId Set to the attachment ID of the hidden post's own image, or 0 if it has none.
 	 *
 	 * @return int[] The IDs of posts to keep.
 	 */
@@ -3737,7 +3822,8 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 		object $child,
 		Involvement_PostTypeSettings $typeSets,
 		bool $verbose = false,
-		bool $applyChanges = true
+		bool $applyChanges = true,
+		int &$imageId = 0
 	): array {
 		$post = self::getWpPostByInvolvementId($typeSets->postType, $child->involvementId);
 
@@ -3777,10 +3863,18 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 			}
 		}
 
+		$imageId = $post instanceof WP_Post && $post->ID ? Utilities::ownThumbnailId($post->ID) : 0;
+
 		return $keep;
 	}
 
 	/**
+	 * Update the meetings of an involvement that has zero, one, or (for the previous grouping behavior) several meetings.
+	 *
+	 * LEGACY-GROUPING: This is also the previous grouping behavior's entire import for involvements with more than one
+	 * meeting.  The multiple-meeting branch, computeSlugs(), and updateMeeting() are only used by it.  When it's
+	 * retired, this only needs to handle zero or one meeting, where an involvement's post is also its meeting's post.
+	 *
 	 * @param object                       $post The parent post, which could be a group or Meeting.
 	 * @param object                       $inv The involvement object from the API.
 	 * @param Involvement_PostTypeSettings $typeSets
@@ -3815,6 +3909,8 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 		$postsToKeep = [];
 
 		if ($strategy === self::MEETING_STRATEGY_MULTIPLE) {
+
+			// LEGACY-GROUPING: Everything in this branch is only used by the previous grouping behavior.
 
 			// If the main post was previously a single, it needs to have the meeting info removed.
 			/** @var $post WP_Post */
@@ -3912,6 +4008,11 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 
 	/**
 	 * Update a meeting post, or create it if it doesn't exist.
+	 *
+	 * LEGACY-GROUPING: Only the previous grouping behavior uses this.  The current behavior writes its posts in
+	 * meeting_GroupingWriter.
+	 *
+	 * @deprecated 0.2.1 Only used by the previous grouping behavior.  Remove it when that behavior is retired.
 	 *
 	 * @param Interfaces\apiMeeting        $mtgO
 	 * @param object                       $inv
@@ -4233,7 +4334,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 	 *
 	 * @return int|false
 	 *
-	 * @since 0.0.98 Added, replacing Meeting::filterThumbnailId()
+	 * @since 0.2.1 Added, replacing Meeting::filterThumbnailId()
 	 */
 	public static function filterThumbnailId(int|false $thumbnailId, int|WP_Post|null $post = null): int|false
 	{
@@ -4266,7 +4367,7 @@ class Involvement extends PostTypeCapable implements api, updatesViaCron, module
 				 *
 				 * @see Involvement::filterThumbnailId()
 				 *
-				 * @since 0.0.98 Added
+				 * @since 0.2.1 Added
 				 *
 				 * @param bool    $inherit              Whether the post should use the ancestor's image.  Default true.
 				 * @param WP_Post $post                 The post that doesn't have an image of its own.

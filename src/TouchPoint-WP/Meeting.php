@@ -11,14 +11,13 @@ if ( ! defined('ABSPATH')) {
 
 if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 	require_once "Interfaces/api.php";
-	require_once "Interfaces/involvementMeetingCommon.php";
+	require_once "InvolvementOrMeeting.php";
 }
 
 use DateTime;
 use DateTimeImmutable;
 use Exception;
 use tp\TouchPointWP\Interfaces\api;
-use tp\TouchPointWP\Interfaces\involvementMeetingCommon;
 use tp\TouchPointWP\Interfaces\module;
 use tp\TouchPointWP\Utilities\DateFormats;
 use tp\TouchPointWP\Utilities\Http;
@@ -31,7 +30,7 @@ use WP_Term;
 /**
  * Handle meeting content, particularly RSVPs.
  */
-class Meeting extends PostTypeCapable implements api, module, involvementMeetingCommon
+class Meeting extends InvolvementOrMeeting implements api, module
 {
 	use jsInstantiation;
 //	use jsonLd; TODO
@@ -57,8 +56,12 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 */
 	public const EDITION_MEETING_META_KEY = TouchPointWP::SETTINGS_PREFIX . "editionMtgId";
 
+	// LEGACY-GROUPING: The methods of the previous grouping behavior.  Remove them when it's retired.
+	/** @deprecated 0.2.1 Previous grouping behavior only. */
 	public const GROUP_NONE = "none";
+	/** @deprecated 0.2.1 Previous grouping behavior only. */
 	public const GROUP_UNSCHEDULED = "unscheduled";
+	/** @deprecated 0.2.1 Previous grouping behavior only. */
 	public const GROUP_ALL = "all";
 
 	public const SHORTCODE_GRID = TouchPointWP::SHORTCODE_PREFIX . "Calendar";
@@ -307,7 +310,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 				'useGeo'                => false,
 				'hierarchical'          => true,
 				'postType'              => self::POST_TYPE_WO_PRE,
-				// Previous behavior.  The setting no longer has a UI, so it may not be stored.
+				// LEGACY-GROUPING: Previous behavior.  The setting no longer has a UI, so it may not be stored.
 				'meetingGroupingMethod' => TouchPointWP::instance()->settings->mc_grouping_method ?: self::GROUP_UNSCHEDULED
 			]);
 		}
@@ -385,7 +388,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 * than the meeting's own involvement, which may be hidden.  If neither applies, the meeting's own involvement is
 	 * returned.
 	 *
-	 * @since 0.0.98 Follows the parent post, so Editions and Clusters can be nested.
+	 * @since 0.2.1 Follows the parent post, so Editions and Clusters can be nested.
 	 *
 	 * @return ?Involvement|Meeting
 	 */
@@ -449,7 +452,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 * @return StringableArray
 	 *
 	 * @since 0.0.90 Added
-	 * @since 0.0.98 Editions are described by whole days, without times.  Clusters are described by their meetings'
+	 * @since 0.2.1 Editions are described by whole days, without times.  Clusters are described by their meetings'
 	 *               dates and times: consecutive meetings with different names are parts of one event, and are shown
 	 *               as one range; meetings with identical names are separate occurrences.
 	 */
@@ -660,7 +663,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 * Get the grouping type of this group: one of the MeetingArray::ROLE_ constants.  The previous behavior's
 	 * collections have no stored role, and are treated as Clusters.  Returns null if this isn't a group.
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 *
 	 * @return ?string
 	 */
@@ -671,6 +674,8 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 		}
 		$role = get_post_meta($this->post_id, self::MEETING_GROUP_ROLE_META_KEY, true);
 
+		// LEGACY-GROUPING: Collections made by the previous behavior have no stored role.  Once it's retired and Meeting
+		// Grouping has rewritten them, they all have one, and this fallback can go.
 		return $role !== "" ? $role : MeetingArray::ROLE_CLUSTER;
 	}
 
@@ -715,6 +720,42 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 			1 => $excludeScheduled ? null : __("Scheduled", "TouchPoint-WP"),
 			default => _x("Unknown", "Event Status is not a recognized value.", "TouchPoint-WP"),
 		};
+	}
+
+	/**
+	 * Get a notice to show about the meeting's status: that it's cancelled, or that it's already happened.
+	 *
+	 * @return ?object An object with a `level`, which is "alert" or "info", and a `message`.  Null if there isn't a notice.
+	 *
+	 * @since 0.2.2 Added
+	 */
+	public function statusNotice(): ?object
+	{
+		$meetingsCalled = strtolower(__(TouchPointWP::instance()->settings->mc_name_singular)); // deliberately no domain
+
+		if ($this->status() === self::STATUS_CANCELLED) {
+			return (object)[
+				'level'   => 'alert',
+				'message' => wp_sprintf(
+					// Translators: %s is the singular name of the of a Meeting, such as "Event".
+					__('This %s has been cancelled.', 'TouchPoint-WP'),
+					$meetingsCalled
+				)
+			];
+		}
+
+		if ($this->isPast()) {
+			return (object)[
+				'level'   => 'info',
+				'message' => wp_sprintf(
+					// Translators: %s is the singular name of the of a Meeting, such as "Event".
+					__('This %s has already happened.', 'TouchPoint-WP'),
+					$meetingsCalled
+				)
+			];
+		}
+
+		return null;
 	}
 
 	/**
@@ -958,7 +999,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 *
 	 * @return bool
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 */
 	public static function isSpanningMeetingOf(WP_Post $child, WP_Post $parent): bool
 	{
@@ -973,7 +1014,7 @@ class Meeting extends PostTypeCapable implements api, module, involvementMeeting
 	 * If two of them start in the same year, the year wouldn't tell them apart, so none of them gets it.  The stored
 	 * title isn't changed.
 	 *
-	 * @since 0.0.98 Added
+	 * @since 0.2.1 Added
 	 *
 	 * @param string $title
 	 * @param int    $postId

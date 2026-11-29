@@ -22,9 +22,9 @@ if ( ! defined('ABSPATH')) {
  *
  * This is a trait of Involvement, so it can use Involvement's protected sync methods.
  *
- * @since 0.0.98 Added
+ * @since 0.2.1 Added
  */
-trait Meeting_GroupingWriter
+trait meeting_GroupingWriter
 {
 	/**
 	 * Slug formats for Editions, in increasing specificity.  A bare year isn't used, because WordPress reads a numeric
@@ -45,7 +45,10 @@ trait Meeting_GroupingWriter
 	 * @param object[]                     $involvements The involvements in the structure, including the owner.
 	 * @param array                        $items        The plan, from Meeting_GroupingPlanner::plan().
 	 * @param Involvement_PostTypeSettings $typeSets
-	 * @param int                          $imagePostId  The image to use as the thumbnail, or 0 for none.
+	 * @param int                          $imagePostId  The structure owner's image, to use as the thumbnail, or 0 for none.
+	 * @param int[]                        $childImageIds The images of the child involvements that have one, by involvement ID.
+	 *                                                    A meeting or Cluster uses the image of its own involvement, if it
+	 *                                                    has one, and otherwise the owner's.
 	 * @param bool                         $verbose
 	 * @param bool                         $applyChanges
 	 *
@@ -58,6 +61,7 @@ trait Meeting_GroupingWriter
 		array $items,
 		Involvement_PostTypeSettings $typeSets,
 		int $imagePostId,
+		array $childImageIds,
 		bool $verbose = false,
 		bool $applyChanges = true
 	): array {
@@ -67,6 +71,7 @@ trait Meeting_GroupingWriter
 			'ownerPost'    => $ownerPost,
 			'involvements' => [],
 			'imagePostId'  => $imagePostId,
+			'imageIds'     => $childImageIds,
 			'cutoff'       => self::updateExpiry()->getTimestamp(),
 			'verbose'      => $verbose,
 			'apply'        => $applyChanges,
@@ -460,8 +465,9 @@ trait Meeting_GroupingWriter
 				}
 
 				if ($isNew || ! $archived) {
-					if ($ctx->imagePostId > 0) {
-						set_post_thumbnail($post->ID, $ctx->imagePostId);
+					$imageId = $ctx->imageIds[$inv->involvementId] ?? $ctx->imagePostId;
+					if ($imageId > 0) {
+						set_post_thumbnail($post->ID, $imageId);
 					} else {
 						delete_post_thumbnail($post->ID);
 					}
@@ -695,7 +701,7 @@ trait Meeting_GroupingWriter
 
 	/**
 	 * A slug made from a title.  The parent's title is left out when the title starts with it, as it is when the title is
-	 * displayed (see PostTypeCapable::titleWithinParent()), since it's already in the parent's address.  Apostrophes are
+	 * displayed (see InvolvementOrMeeting::titleWithinParent()), since it's already in the parent's address.  Apostrophes are
 	 * dropped, and accents removed, so "God's House" becomes "gods-house", not "god-s-house".
 	 *
 	 * @param string  $title
