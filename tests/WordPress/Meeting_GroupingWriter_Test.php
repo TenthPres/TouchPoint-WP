@@ -95,6 +95,7 @@ class Meeting_GroupingWriter_Test extends WPTestCase
      * @param int        $imagePostId
      * @param bool       $applyChanges
      * @param bool       $verbose
+     * @param int[]      $childImageIds The images of child involvements that have their own, by involvement ID.
      *
      * @return int[] The IDs of the posts to keep.
      */
@@ -105,7 +106,8 @@ class Meeting_GroupingWriter_Test extends WPTestCase
         array $children = [],
         int $imagePostId = 0,
         bool $applyChanges = true,
-        bool $verbose = false
+        bool $verbose = false,
+        array $childImageIds = []
     ): array {
         $involvements = [$owner, ...$children];
         $items        = (new Meeting_GroupingPlanner($owner, $involvements, $editions, $clusters, 25 * 86400, 2 * 3600))->plan();
@@ -119,6 +121,7 @@ class Meeting_GroupingWriter_Test extends WPTestCase
             $items,
             $this->typeSets,
             $imagePostId,
+            $childImageIds,
             $verbose,
             $applyChanges
         );
@@ -612,6 +615,133 @@ class Meeting_GroupingWriter_Test extends WPTestCase
 
         $this->assertSame(0, intval(get_post_thumbnail_id($this->postOfMeeting(1)->ID)));
         $this->assertSame(0, intval(get_post_thumbnail_id($this->postOfMeeting(5)->ID)));
+    }
+
+    /**
+     * A child involvement, with meetings.
+     *
+     * @param int        $id
+     * @param stdClass[] $meetings
+     *
+     * @return stdClass
+     */
+    private static function childWithMeetings(int $id, array $meetings): stdClass
+    {
+        $child              = self::involvement($id, "Child $id", $meetings);
+        $child->titleToUse  = "Child $id";
+        $child->description = '';
+
+        return $child;
+    }
+
+    /**
+     * An image in the media library, which WordPress will accept as a featured image without a file behind it.
+     *
+     * @return int
+     */
+    private function makeImage(): int
+    {
+        add_filter('wp_get_attachment_image_src', fn() => ['http://example.org/image.jpg', 10, 10, false]);
+
+        return self::factory()->attachment->create(['post_mime_type' => 'image/jpeg']);
+    }
+
+    private function thumbnailOf(WP_Post $post): int
+    {
+        return intval(get_post_meta($post->ID, '_thumbnail_id', true));
+    }
+
+    public function test_aMeetingOfAChildInvolvementUsesThatInvolvementsImage(): void
+    {
+        $ownerImage = $this->makeImage();
+        $childImage = $this->makeImage();
+        $child      = self::childWithMeetings(2, [self::hourLong(7, '2026-04-10 18:00', null, 2)]);
+
+        $this->write(
+            self::owner([self::hourLong(1, '2026-04-10 09:00')]),
+            false,
+            false,
+            [$child],
+            $ownerImage,
+            true,
+            false,
+            [2 => $childImage]
+        );
+
+        $this->assertSame($childImage, $this->thumbnailOf($this->postOfMeeting(7)));
+        $this->assertSame($ownerImage, $this->thumbnailOf($this->postOfMeeting(1)), "The owner's own meetings use its image.");
+    }
+
+    public function test_aMeetingOfAChildInvolvementWithoutAnImageUsesTheOwnersImage(): void
+    {
+        $ownerImage   = $this->makeImage();
+        $otherImage   = $this->makeImage();
+        $withImage    = self::childWithMeetings(2, [self::hourLong(7, '2026-04-10 18:00', null, 2)]);
+        $withoutImage = self::childWithMeetings(3, [self::hourLong(8, '2026-04-10 19:00', null, 3)]);
+
+        $this->write(
+            self::owner([self::hourLong(1, '2026-04-10 09:00')]),
+            false,
+            false,
+            [$withImage, $withoutImage],
+            $ownerImage,
+            true,
+            false,
+            [2 => $otherImage]
+        );
+
+        $this->assertSame($otherImage, $this->thumbnailOf($this->postOfMeeting(7)));
+        $this->assertSame($ownerImage, $this->thumbnailOf($this->postOfMeeting(8)), 'It has none of its own.');
+    }
+
+    public function test_aClusterOfAChildInvolvementsMeetingsUsesThatInvolvementsImage(): void
+    {
+        $ownerImage = $this->makeImage();
+        $childImage = $this->makeImage();
+        $child      = self::childWithMeetings(2, [
+            self::hourLong(7, '2026-04-12 09:00', null, 2),
+            self::hourLong(8, '2026-04-12 10:00', null, 2),
+        ]);
+
+        $this->write(
+            self::owner([self::hourLong(1, '2026-04-10 09:00')]),
+            false,
+            true,
+            [$child],
+            $ownerImage,
+            true,
+            false,
+            [2 => $childImage]
+        );
+
+        $this->assertSame($childImage, $this->thumbnailOf($this->groupPost(MeetingArray::ROLE_CLUSTER)), 'The Cluster.');
+        $this->assertSame($childImage, $this->thumbnailOf($this->postOfMeeting(7)), 'Its meetings.');
+        $this->assertSame($childImage, $this->thumbnailOf($this->postOfMeeting(8)));
+        $this->assertSame($ownerImage, $this->thumbnailOf($this->postOfMeeting(1)));
+    }
+
+    public function test_aChildInvolvementsMeetingsFallBackToTheOwnersImageWhenItsImageIsRemoved(): void
+    {
+        $ownerImage = $this->makeImage();
+        $childImage = $this->makeImage();
+        $child      = self::childWithMeetings(2, [self::hourLong(7, '2026-04-10 18:00', null, 2)]);
+        $owner      = fn() => self::owner([self::hourLong(1, '2026-04-10 09:00')]);
+
+        $this->write($owner(), false, false, [$child], $ownerImage, true, false, [2 => $childImage]);
+        $this->assertSame($childImage, $this->thumbnailOf($this->postOfMeeting(7)));
+
+        $this->write($owner(), false, false, [$child], $ownerImage, true, false, []);
+
+        $this->assertSame($ownerImage, $this->thumbnailOf($this->postOfMeeting(7)));
+    }
+
+    public function test_aChildInvolvementsMeetingsHaveNoImageWhenNeitherItNorTheOwnerHasOne(): void
+    {
+        $child = self::childWithMeetings(2, [self::hourLong(7, '2026-04-10 18:00', null, 2)]);
+
+        $this->write(self::owner([self::hourLong(1, '2026-04-10 09:00')]), false, false, [$child], 0, true, false, []);
+
+        $this->assertSame(0, $this->thumbnailOf($this->postOfMeeting(7)));
     }
 
     ///////////////////////

@@ -141,7 +141,7 @@ class Meeting_GroupingSettings_Test extends TestCase
         $rule = Meeting_GroupingSettings::forOtherTypes();
 
         $this->assertTrue($rule->legacy);
-        $this->assertTrue(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertTrue(Meeting_GroupingSettings::toObject()->legacyAvailable);
         $this->assertTrue(Meeting_GroupingSettings::previousBehaviorInUse());
         $this->assertFalse($rule->editions, 'The previous behavior can\'t be combined with the new groupings.');
         $this->assertFalse($rule->clusters);
@@ -158,7 +158,7 @@ class Meeting_GroupingSettings_Test extends TestCase
         $rule = Meeting_GroupingSettings::forOtherTypes();
 
         $this->assertFalse($rule->legacy);
-        $this->assertFalse(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertFalse(Meeting_GroupingSettings::toObject()->legacyAvailable);
         $this->assertFalse(Meeting_GroupingSettings::previousBehaviorInUse());
         $this->assertTrue($rule->clusters, 'Everything else about the rule still applies.');
     }
@@ -180,7 +180,7 @@ class Meeting_GroupingSettings_Test extends TestCase
     {
         $this->useGroupingSettings(['otherTypes' => ['clusters' => true], 'legacyAvailable' => true]);
 
-        $this->assertTrue(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertTrue(Meeting_GroupingSettings::toObject()->legacyAvailable);
         $this->assertFalse(Meeting_GroupingSettings::previousBehaviorInUse());
     }
 

@@ -88,7 +88,7 @@ class Meeting_GroupingSettings_Test extends WPTestCase
         $this->assertFalse($rule->clusters);
         $this->assertFalse($rule->editions);
         $this->assertFalse($rule->legacy);
-        $this->assertFalse(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertFalse(Meeting_GroupingSettings::toObject()->legacyAvailable);
     }
 
     public function test_aSiteThatCollectedMeetingsButHasNoCollectionsGetsTheNewSiteDefaults(): void
@@ -100,7 +100,7 @@ class Meeting_GroupingSettings_Test extends WPTestCase
 
         $this->assertTrue($rule->clusters);
         $this->assertFalse($rule->legacy);
-        $this->assertFalse(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertFalse(Meeting_GroupingSettings::toObject()->legacyAvailable);
     }
 
     public function test_aSiteWithCollectionsFromThePreviousBehaviorKeepsIt(): void
@@ -113,7 +113,7 @@ class Meeting_GroupingSettings_Test extends WPTestCase
 
         $this->assertTrue($rule->legacy);
         $this->assertFalse($rule->clusters);
-        $this->assertTrue(Meeting_GroupingSettings::legacyAvailable());
+        $this->assertTrue(Meeting_GroupingSettings::toObject()->legacyAvailable);
         $this->assertTrue(Meeting_GroupingSettings::previousBehaviorInUse());
     }
 

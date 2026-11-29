@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use ReflectionProperty;
 use tp\TouchPointWP\Involvement;
 use tp\TouchPointWP\Involvement_PostTypeSettings;
+use tp\TouchPointWP\Meeting;
 use tp\TouchPointWP\Meeting_GroupingSettings;
 use tp\TouchPointWP\Person;
 use tp\TouchPointWP\Settings;
@@ -78,6 +79,8 @@ abstract class WPTestCase extends WP_UnitTestCase
         self::setStatic(TouchPointWP::class, 'divisionTerms', []);
         self::setStatic(Person::class, '_instances', []);
         self::setStatic(Involvement::class, '_updateExpiry', null);
+        self::setStatic(Involvement::class, '_instances', []);
+        self::setStatic(Meeting::class, '_instances', []);
     }
 
     /**

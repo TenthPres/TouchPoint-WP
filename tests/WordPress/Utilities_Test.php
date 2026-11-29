@@ -438,4 +438,119 @@ class Utilities_Test extends WPTestCase
         $this->assertSame(0, Utilities::updatePostImageFromUrl($post, '   ', 'Title'));
         $this->assertSame(0, Utilities::ownThumbnailId($post));
     }
+
+    /**
+     * @return array[] [post type, post status] of a post that uses an image, other than the one that's replacing it
+     */
+    public static function provider_otherPostsThatUseAnImage(): array
+    {
+        return [
+            'a published page'  => ['page', 'publish'],
+            'a published post'  => ['post', 'publish'],
+            'a draft article'   => ['post', 'draft'],
+            'a private article' => ['post', 'private'],
+            'a pending article' => ['post', 'pending'],
+        ];
+    }
+
+    /**
+     * @dataProvider provider_otherPostsThatUseAnImage
+     */
+    public function test_updatePostImageFromUrl_keepsTheImageItReplacesWhenAnotherPostUsesIt(string $type, string $status): void
+    {
+        $post  = $this->makePost();
+        $other = self::factory()->post->create(['post_type' => $type, 'post_status' => $status]);
+        $old   = $this->makeImage('https://example.org/old.jpg');
+        $new   = $this->makeImage('https://example.org/new.jpg');
+        update_post_meta($post, '_thumbnail_id', $old);
+        update_post_meta($other, '_thumbnail_id', $old);
+
+        $result = Utilities::updatePostImageFromUrl($post, 'https://example.org/new.jpg', 'Title');
+
+        $this->assertSame($new, $result);
+        $this->assertSame($new, Utilities::ownThumbnailId($post), 'The post that was updated has the new image.');
+        $this->assertNotNull(get_post($old), 'The image is kept.');
+        $this->assertSame($old, Utilities::ownThumbnailId($other), 'The other post still has its image.');
+    }
+
+    public function test_updatePostImageFromUrl_aBlankAddressKeepsTheImageWhenAnotherPostUsesIt(): void
+    {
+        $post  = $this->makePost();
+        $other = $this->makePost();
+        $old   = $this->makeImage('https://example.org/old.jpg');
+        update_post_meta($post, '_thumbnail_id', $old);
+        update_post_meta($other, '_thumbnail_id', $old);
+
+        $result = Utilities::updatePostImageFromUrl($post, null, 'Title');
+
+        $this->assertSame(0, $result);
+        $this->assertSame(0, Utilities::ownThumbnailId($post), 'The post that was updated has no image.');
+        $this->assertNotNull(get_post($old));
+        $this->assertSame($old, Utilities::ownThumbnailId($other));
+    }
+
+    public function test_updatePostImageFromUrl_deletesTheImageItReplacesWhenTheOtherPostsHaveMovedOn(): void
+    {
+        // The image is deleted when the last post using it moves on, not before.
+        $first  = $this->makePost();
+        $second = $this->makePost();
+        $old    = $this->makeImage('https://example.org/old.jpg');
+        $this->makeImage('https://example.org/new.jpg');
+        update_post_meta($first, '_thumbnail_id', $old);
+        update_post_meta($second, '_thumbnail_id', $old);
+
+        Utilities::updatePostImageFromUrl($first, 'https://example.org/new.jpg', 'Title');
+        $this->assertNotNull(get_post($old), 'The second post still uses it.');
+
+        Utilities::updatePostImageFromUrl($second, 'https://example.org/new.jpg', 'Title');
+        $this->assertNull(get_post($old), 'Nothing uses it now.');
+    }
+
+    public function test_updatePostImageFromUrl_aCallerThatDefersDeletingIsToldAboutTheImageEvenIfAnotherPostUsesIt(): void
+    {
+        $post  = $this->makePost();
+        $other = $this->makePost();
+        $old   = $this->makeImage('https://example.org/old.jpg');
+        $this->makeImage('https://example.org/new.jpg');
+        update_post_meta($post, '_thumbnail_id', $old);
+        update_post_meta($other, '_thumbnail_id', $old);
+
+        $replaced = [];
+        Utilities::updatePostImageFromUrl($post, 'https://example.org/new.jpg', 'Title', false, $replaced);
+
+        $this->assertSame([$old], $replaced, 'Whether it can be deleted is for the caller to find out, once it is done.');
+        $this->assertFalse(Utilities::deleteAttachmentIfUnused($old), 'It is still used.');
+
+        delete_post_meta($other, '_thumbnail_id');
+        $this->assertTrue(Utilities::deleteAttachmentIfUnused($old), 'It is not used now.');
+    }
+
+    public function test_updatePostImageFromUrl_keepsTheOldImageWhenTheNewOneCannotBeAdded(): void
+    {
+        // The new image isn't in the media library, so it would have to be downloaded, and the download fails.
+        add_filter('pre_http_request', fn() => new \WP_Error('http_request_failed', 'There is no network in this test.'));
+        $post = $this->makePost();
+        $old  = $this->makeImage('https://example.org/old.jpg');
+        update_post_meta($post, '_thumbnail_id', $old);
+
+        $replaced = [];
+        $result   = Utilities::updatePostImageFromUrl($post, 'https://example.org/not-in-the-library.jpg', 'Title', false, $replaced);
+
+        $this->assertSame(0, $result);
+        $this->assertSame($old, Utilities::ownThumbnailId($post), 'The post keeps the image it had.');
+        $this->assertNotNull(get_post($old));
+        $this->assertSame([], $replaced, 'Nothing was replaced.');
+    }
+
+    public function test_updatePostImageFromUrl_keepsTheOldImageWhenTheNewOneCannotBeAddedAndNothingIsDeferred(): void
+    {
+        add_filter('pre_http_request', fn() => new \WP_Error('http_request_failed', 'There is no network in this test.'));
+        $post = $this->makePost();
+        $old  = $this->makeImage('https://example.org/old.jpg');
+        update_post_meta($post, '_thumbnail_id', $old);
+
+        Utilities::updatePostImageFromUrl($post, 'https://example.org/not-in-the-library.jpg', 'Title');
+
+        $this->assertNotNull(get_post($old), 'It is not deleted, even though it would have been had the new image worked.');
+    }
 }
