@@ -48,6 +48,8 @@ use WP_Term;
 
 /**
  * Fundamental object meant to correspond to an Involvement in TouchPoint
+ *
+ * @api
  */
 class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, module, JsonSerializable, listsPosts
 {
@@ -119,11 +121,16 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	protected ?int $genderId = null;
 	public ?string $color = "#999999";
 
+	/**
+	 * @var string The name of the Involvement.
+	 * @api
+	 */
 	public string $name;
 	public int $invId;
 
 	/**
 	 * @var string The Involvement Type is the post Type WITHOUT the possible prefix.
+	 * @api
 	 */
 	public string $invType;
 
@@ -1328,6 +1335,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @param ?string $postType Accepts either the post type string, or the inv type string
 	 *
 	 * @return ?Involvement_PostTypeSettings
+	 * @api
 	 */
 	public static function getSettingsForPostType(?string $postType): ?Involvement_PostTypeSettings
 	{
@@ -1447,6 +1455,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @param array|string $params
 	 *
 	 * @return string
+	 * @api
 	 */
 	public static function filterShortcode($params = []): string
 	{
@@ -2177,6 +2186,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @return ?Involvement
 	 *
 	 * @throws TouchPointWP_Exception If the involvement can't be created from the post, an exception is thrown.
+	 * @api
 	 */
 	public static function fromPost(WP_Post $post): ?Involvement
 	{
@@ -2589,6 +2599,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 
 	/**
 	 * @param object $geo Set a geo object to use for distance comparisons.  Needs to be called before getDistance()
+	 * @api
 	 */
 	public static function setComparisonGeo(object $geo): void
 	{
@@ -2631,6 +2642,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @param WP_Post|Involvement $b
 	 *
 	 * @return int
+	 * @api
 	 */
 	public static function sortPosts(WP_Post|Involvement $a, WP_Post|Involvement $b): int
 	{
@@ -2684,6 +2696,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @return string
 	 *
 	 * @noinspection PhpUnusedParameterInspection WordPress API
+	 * @api
 	 */
 	public static function mapShortcode($params = [], string $content = ""): string
 	{
@@ -2759,6 +2772,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * Indicates whether a map of a single Involvement can be displayed.
 	 *
 	 * @return bool
+	 * @api
 	 */
 	public function hasGeo(): bool
 	{
@@ -4599,6 +4613,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 *
 	 * @since 0.0.11
 	 * @since 0.0.96 Changed to use NotableAttributes class, which is a StringableArray.
+	 * @api
 	 */
 	public function notableAttributes(array|StringableArray $exclude = []): NotableAttributes
 	{
@@ -4698,6 +4713,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 	 * @param bool        $includeRegister Set false to exclude the register button.
 	 *
 	 * @return StringableArray
+	 * @api
 	 */
 	public function getActionButtons(?string $context = null, string $btnClass = "", bool $withTouchPointLink = true, bool $absoluteLinks = false, bool $includeRegister = true): StringableArray
 	{

@@ -27,6 +27,9 @@ if (!defined('WPINC')) {
 }
 
 // Define WordPress time constants
+if (!defined('MINUTE_IN_SECONDS')) {
+    define('MINUTE_IN_SECONDS', 60);
+}
 if (!defined('HOUR_IN_SECONDS')) {
     define('HOUR_IN_SECONDS', 3600);
 }
@@ -234,6 +237,11 @@ if (!function_exists('current_user_can')) {
 require_once __DIR__ . '/mocks/WP_Error.php';
 require_once __DIR__ . '/mocks/WP_Post.php';
 require_once __DIR__ . '/mocks/WP_User.php';
+
+// WP_User_Query is extended by a plugin class, and the API surface tests need to be able to load it.
+if (!class_exists('WP_User_Query')) {
+    class WP_User_Query {}
+}
 
 // Autoload Yoast PHPUnit Polyfills
 require_once dirname(__DIR__) . '/vendor/yoast/phpunit-polyfills/phpunitpolyfills-autoload.php';

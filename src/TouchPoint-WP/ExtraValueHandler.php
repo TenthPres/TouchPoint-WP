@@ -11,6 +11,8 @@ use DateTime;
  * Classes that have extra values should implement the ExtraValues trait, which provides a ExtraValues() method which
  * returns an instance of this class and allows getting the values via its getter. That trait has the abstract methods
  * that need to be implemented for Extra Values to be available.
+ *
+ * @api
  */
 class ExtraValueHandler
 {
@@ -52,6 +54,15 @@ class ExtraValueHandler
 		return $evs;
 	}
 
+	/**
+	 * Get an Extra Value from the owning object.
+	 *
+	 * @param string $what The name of the Extra Value.
+	 *
+	 * @return mixed The value, or null if it doesn't exist.
+	 *
+	 * @api
+	 */
 	public function __get($what)
 	{
 		$what = self::standardizeExtraValueName($what);

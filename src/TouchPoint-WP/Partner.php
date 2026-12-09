@@ -34,6 +34,8 @@ use WP_Term;
 
 /**
  * An Outreach partner, corresponding to a family in TouchPoint.
+ *
+ * @api
  */
 class Partner extends PostTypeCapable implements api, JsonSerializable, updatesViaCron, hasGeo, module, listsPosts
 {
@@ -59,13 +61,25 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	public static string $itemClass = 'partner-list-item';
 
 	private static bool $filterJsAdded = false;
+	/**
+	 * @var ?object The geographic location of the Partner, if it has one.
+	 * @api
+	 */
 	public ?object $geo = null;
+	/**
+	 * @var bool Whether the Partner's location is decoupled from its real location (e.g. for privacy), so it shouldn't be shown precisely.
+	 * @api
+	 */
 	public bool $decoupleLocation;
 
 	protected ?string $location = "";
 	protected array $category = [];
 	public ?string $color = "#999999";
 
+	/**
+	 * @var string The name of the Partner.
+	 * @api
+	 */
 	public string $name;
 	protected int $familyId;
 
@@ -787,6 +801,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * @param array|string $params
 	 *
 	 * @return string
+	 * @api
 	 */
 	public static function filterShortcode($params = []): string
 	{
@@ -919,6 +934,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * @return Partner
 	 *
 	 * @throws TouchPointWP_Exception If the partner can't be created from the post, an exception is thrown.
+	 * @api
 	 */
 	public static function fromPost(WP_Post $post): Partner
 	{
@@ -1147,6 +1163,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * @return string
 	 *
 	 * @noinspection PhpUnusedParameterInspection WordPress API
+	 * @api
 	 */
 	public static function mapShortcode($params = [], string $content = ""): string
 	{
@@ -1227,8 +1244,8 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 				} catch (TouchPointWP_Exception $e) {
 				}
 			} else {
-				$e = new TouchPointWP_Exception("Unexpected Date/Time Format.  The date string \"$format\" can't be used in this situation.", 172001);
-				$theDate = "<!-- {$e->getMessage()} -->";
+				// Not an exception: this is expected when themes request a formatted date, and it shouldn't be logged.
+				$theDate = "<!-- Unexpected Date/Time Format.  The date string \"" . esc_html($format) . "\" can't be used in this situation. -->";
 			}
 		}
 
@@ -1291,6 +1308,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * @since 0.0.6 Added
 	 * @since 0.0.96 Changed to use NotableAttributes instead of array.
 	 *
+	 * @api
 	 */
 	public function notableAttributes(array|StringableArray $exclude = []): NotableAttributes
 	{
@@ -1365,6 +1383,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * @param bool        $absoluteLinks  Set true to make the links absolute, so they work from apps or emails.
 	 *
 	 * @return StringableArray
+	 * @api
 	 */
 	public function getActionButtons(?string $context = null, string $btnClass = "", bool $withTouchPointLink = true, bool $absoluteLinks = false): StringableArray
 	{
@@ -1432,6 +1451,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 	 * Return the Post ID as needed by the JS classes.  Typically, this will be the post_id, but this can be overridden.
 	 *
 	 * @return int
+	 * @api
 	 */
 	public function jsId(): int
 	{

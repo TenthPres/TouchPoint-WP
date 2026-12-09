@@ -54,8 +54,36 @@ const { __, sprintf } = typeof globalThis.__ === "function" ?
                     action: () => object[action + "Action"](),
                     uid: sc + object.id
                 });
+
+                // If the page has already loaded, handleHash() has already run and may have missed this action (e.g.
+                // objects built from data fetched asynchronously).
+                if (tpvm._eventsTriggered.hasOwnProperty('load')) {
+                    tpvm._utils.scheduleHandleHash();
+                }
             }
         }
+
+        let hashCheckTimeout = null;
+
+        /**
+         * Schedules a single handleHash() call after the current batch of registrations finishes.
+         *
+         * Objects are typically registered one at a time in a synchronous loop.  Waiting until the loop is done means
+         * that a hash without an identifier (e.g. `#tp-rsvp`) isn't mistaken for a single-entry action just because the
+         * first entry registered before the others.
+         */
+        tpvm._utils.scheduleHandleHash = function () {
+            if (hashCheckTimeout !== null) {
+                return;
+            }
+            hashCheckTimeout = setTimeout(() => {
+                hashCheckTimeout = null;
+                tpvm._utils.handleHash();
+            }, 0);
+        }
+
+        // The last hash that was acted upon, so that hash isn't acted on again when more actions register later.
+        let lastHandledHash = null;
 
         tpvm._utils.applyHashForAction = function (action, object) {
             // Make sure a function exists
@@ -85,7 +113,7 @@ const { __, sprintf } = typeof globalThis.__ === "function" ?
          * @param {?string} limitToAction
          */
         tpvm._utils.handleHash = function (limitToAction = null) {
-            if (window.location.hash.substring(1, 4) !== "tp-") {
+            if (window.location.hash.substring(1, 4) !== "tp-" || window.location.hash === lastHandledHash) {
                 return;
             }
 
@@ -96,12 +124,14 @@ const { __, sprintf } = typeof globalThis.__ === "function" ?
             }
             if (tpvm._actions[action].length === 1 && identifier === undefined) {
                 tpvm._actions[action][0].action();
+                lastHandledHash = window.location.hash; // after the action, since actions may update the hash.
                 return;
             }
 
             let obj = tpvm._actions[action].find((t) => t.uid === identifier);
             if (obj !== undefined && typeof obj.action === "function") {
                 obj.action();
+                lastHandledHash = window.location.hash;
             }
         }
         tpvm.addEventListener("load", tpvm._utils.handleHash);

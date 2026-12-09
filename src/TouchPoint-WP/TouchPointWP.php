@@ -25,6 +25,8 @@ if ( ! defined('ABSPATH')) {
 
 /**
  * Main plugin class.
+ *
+ * @api
  */
 class TouchPointWP
 {
@@ -62,11 +64,15 @@ class TouchPointWP
 
 	/**
 	 * Prefix to use for all shortcodes.
+	 *
+	 * @api
 	 */
 	public const SHORTCODE_PREFIX = "TP-";
 
 	/**
 	 * Prefix to use for all filters and hooks.
+	 *
+	 * @api
 	 */
 	public const HOOK_PREFIX = "tp_";
 
@@ -74,6 +80,8 @@ class TouchPointWP
 
 	/**
 	 * Prefix to use for all settings.
+	 *
+	 * @api
 	 */
 	public const SETTINGS_PREFIX = "tp_";
 
@@ -95,9 +103,21 @@ class TouchPointWP
 
 	/**
 	 * Caching
+	 *
+	 * @api
 	 */
 	public const CACHE_PUBLIC = 0;
+	/**
+	 * Caching level: content that varies by visitor, and may be cached privately (e.g. in the browser), but not by shared caches.
+	 *
+	 * @api
+	 */
 	public const CACHE_PRIVATE = 10;
+	/**
+	 * Caching level: content that must never be cached.
+	 *
+	 * @api
+	 */
 	public const CACHE_NONE = 20;
 	private static int $cacheLevel = self::CACHE_PUBLIC;
 
@@ -107,6 +127,7 @@ class TouchPointWP
 
 	/**
 	 * @var string Used for imploding arrays together in human-friendly formats.
+	 * @api
 	 */
 	public static string $joiner = " &nbsp;&#9702;&nbsp; ";
 
@@ -122,6 +143,8 @@ class TouchPointWP
 
 	/**
 	 * Settings object
+	 *
+	 * @api
 	 */
 	public ?Settings $settings = null;
 
@@ -137,6 +160,8 @@ class TouchPointWP
 
 	/**
 	 * The main plugin directory.
+	 *
+	 * @api
 	 */
 	public static string $dir;
 
@@ -414,6 +439,8 @@ class TouchPointWP
 
 	/**
 	 * Spit out headers that prevent caching.  Useful for API calls.
+	 *
+	 * @api
 	 */
 	public static function doCacheHeaders(?int $cacheLevel = null): void
 	{
@@ -1218,6 +1245,7 @@ class TouchPointWP
 	 *
 	 * @return Geo|false An object with 'lat', 'lng', and 'human' attributes, if a location could be identified.
 	 *	 Or, false if not available.
+	 * @api
 	 */
 	public function geolocate(bool $useApi = true, bool $includeRaw = false): false|Geo
 	{
@@ -1431,14 +1459,17 @@ class TouchPointWP
 			throw new TouchPointWP_Exception("IP Geolocation Error: Rate Limited. Backing off for 5 minutes.", 178001);
 		}
 
-		try {
-			json_decode($return, flags: JSON_THROW_ON_ERROR);
-		} catch (JsonException) {
-			throw new TouchPointWP_Exception("IP Geolocation Error: Invalid JSON", 178001);
+		$decoded = json_decode($return);
+
+		if ( ! is_object($decoded)) {
+			// Probably a block or error page rather than an API response.  Back off, so that this isn't repeated
+			// (and logged) on every request while the service is unavailable.
+			$this->settings->set('ipapi_ratelimit_exp', time() + 60);
+			throw new TouchPointWP_Exception("IP Geolocation Error: Invalid JSON. Backing off for 1 minute.", 178001);
 		}
 
-		if (property_exists($return, 'error')) {
-			throw new TouchPointWP_Exception("IP Geolocation Error: " . $return->error . " " . $return->reason ?? "", 178001);
+		if (property_exists($decoded, 'error')) {
+			throw new TouchPointWP_Exception("IP Geolocation Error: " . ($decoded->reason ?? ""), 178001);
 		}
 
 		$this->ipData = $return;
@@ -1491,6 +1522,7 @@ class TouchPointWP
 	 *
 	 * @return TouchPointWP instance
 	 * @see TouchPointWP()
+	 * @api
 	 */
 	public static function instance($file = ''): TouchPointWP
 	{
@@ -2645,6 +2677,8 @@ class TouchPointWP
 	/**
 	 * This function enqueues the stylesheet for the default templates, to avoid registering the style on sites where
 	 * custom templates exist.
+	 *
+	 * @api
 	 */
 	public static function enqueuePartialsStyle(?string $context = null): void
 	{

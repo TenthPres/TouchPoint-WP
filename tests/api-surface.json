@@ -1,0 +1,833 @@
+{
+    "classes": {
+        "tp\\TouchPointWP\\ExtraValueHandler": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "constants": [],
+            "properties": [],
+            "methods": {
+                "__get": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "what",
+                            "type": null,
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                }
+            }
+        },
+        "tp\\TouchPointWP\\Involvement": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [
+                "tp\\TouchPointWP\\api",
+                "tp\\TouchPointWP\\geo",
+                "tp\\TouchPointWP\\module",
+                "tp\\TouchPointWP\\updatesViaCron"
+            ],
+            "traits": [
+                "tp\\TouchPointWP\\jsInstantiation",
+                "tp\\TouchPointWP\\jsonLd"
+            ],
+            "constants": [],
+            "properties": {
+                "geo": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "?object",
+                    "default": null
+                },
+                "invType": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "string",
+                    "default": null
+                },
+                "name": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "string",
+                    "default": null
+                },
+                "post_id": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "int",
+                    "default": null
+                }
+            },
+            "methods": {
+                "doInvolvementList": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "void",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "q",
+                            "type": "WP_Query",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "params",
+                            "type": null,
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "filterShortcode": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "params",
+                            "type": null,
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "fromPost": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "tp\\TouchPointWP\\Involvement",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "post",
+                            "type": "WP_Post",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getActionButtons": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "context",
+                            "type": "?string",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "btnClass",
+                            "type": "string",
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getSettingsForPostType": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "?tp\\TouchPointWP\\Involvement_PostTypeSettings",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "postType",
+                            "type": "?string",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "hasGeo": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "bool",
+                    "returnsRef": false,
+                    "parameters": []
+                },
+                "mapShortcode": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "params",
+                            "type": null,
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "content",
+                            "type": "string",
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "notableAttributes": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "array",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "exclude",
+                            "type": "array",
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "setComparisonGeo": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "void",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "geo",
+                            "type": "object",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "sortPosts": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "int",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "a",
+                            "type": "WP_Post",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "b",
+                            "type": "WP_Post",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                }
+            }
+        },
+        "tp\\TouchPointWP\\InvolvementMembership": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "constants": [],
+            "properties": {
+                "description": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "?string",
+                    "default": null
+                }
+            },
+            "methods": []
+        },
+        "tp\\TouchPointWP\\Involvement_PostTypeSettings": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "constants": [],
+            "properties": [],
+            "methods": {
+                "__get": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "what",
+                            "type": null,
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getPostTypes": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": true,
+                    "returnType": "array",
+                    "returnsRef": false,
+                    "parameters": []
+                }
+            }
+        },
+        "tp\\TouchPointWP\\Partner": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [
+                "JsonSerializable",
+                "tp\\TouchPointWP\\api",
+                "tp\\TouchPointWP\\geo",
+                "tp\\TouchPointWP\\module",
+                "tp\\TouchPointWP\\updatesViaCron"
+            ],
+            "traits": [
+                "tp\\TouchPointWP\\extraValues",
+                "tp\\TouchPointWP\\jsInstantiation"
+            ],
+            "constants": [],
+            "properties": {
+                "decoupleLocation": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "bool",
+                    "default": null
+                },
+                "geo": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "?object",
+                    "default": null
+                },
+                "name": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "string",
+                    "default": null
+                },
+                "post_id": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "int",
+                    "default": null
+                }
+            },
+            "methods": {
+                "ExtraValues": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "?tp\\TouchPointWP\\ExtraValueHandler",
+                    "returnsRef": false,
+                    "parameters": []
+                },
+                "filterShortcode": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "params",
+                            "type": null,
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "fromPost": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "tp\\TouchPointWP\\Partner",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "post",
+                            "type": "WP_Post",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getActionButtons": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "context",
+                            "type": "?string",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "btnClass",
+                            "type": "string",
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "jsId": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "int",
+                    "returnsRef": false,
+                    "parameters": []
+                },
+                "mapShortcode": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "params",
+                            "type": null,
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "content",
+                            "type": "string",
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "notableAttributes": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "array",
+                    "returnsRef": false,
+                    "parameters": []
+                }
+            }
+        },
+        "tp\\TouchPointWP\\Person": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": "WP_User",
+            "interfaces": [
+                "JsonSerializable",
+                "tp\\TouchPointWP\\api",
+                "tp\\TouchPointWP\\module",
+                "tp\\TouchPointWP\\updatesViaCron"
+            ],
+            "traits": [
+                "tp\\TouchPointWP\\extraValues",
+                "tp\\TouchPointWP\\jsInstantiation"
+            ],
+            "constants": [],
+            "properties": {
+                "peopleId": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "int",
+                    "default": null
+                }
+            },
+            "methods": {
+                "ExtraValues": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "?tp\\TouchPointWP\\ExtraValueHandler",
+                    "returnsRef": false,
+                    "parameters": []
+                },
+                "getActionButtons": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "string",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "context",
+                            "type": "?string",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "btnClass",
+                            "type": "string",
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getInvolvementMemberships": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "iid",
+                            "type": "?int",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "getProfileUrl": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "?string",
+                    "returnsRef": false,
+                    "parameters": []
+                }
+            }
+        },
+        "tp\\TouchPointWP\\TouchPointWP": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "constants": {
+                "CACHE_NONE": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": 20
+                },
+                "CACHE_PRIVATE": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": 10
+                },
+                "CACHE_PUBLIC": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": 0
+                },
+                "HOOK_PREFIX": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": "tp_"
+                },
+                "SETTINGS_PREFIX": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": "tp_"
+                },
+                "SHORTCODE_PREFIX": {
+                    "visibility": "public",
+                    "final": false,
+                    "value": "TP-"
+                }
+            },
+            "properties": {
+                "dir": {
+                    "visibility": "public",
+                    "static": true,
+                    "type": "string",
+                    "default": null
+                },
+                "joiner": {
+                    "visibility": "public",
+                    "static": true,
+                    "type": "string",
+                    "default": " &nbsp;&#9702;&nbsp; "
+                },
+                "settings": {
+                    "visibility": "public",
+                    "static": false,
+                    "type": "?tp\\TouchPointWP\\TouchPointWP_Settings",
+                    "default": null
+                }
+            },
+            "methods": {
+                "doCacheHeaders": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "void",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "cacheLevel",
+                            "type": "?int",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "enqueuePartialsStyle": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": []
+                },
+                "geolocate": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "useApi",
+                            "type": "bool",
+                            "optional": true,
+                            "default": true,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "includeRaw",
+                            "type": "bool",
+                            "optional": true,
+                            "default": false,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                },
+                "instance": {
+                    "visibility": "public",
+                    "static": true,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "tp\\TouchPointWP\\TouchPointWP",
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "file",
+                            "type": null,
+                            "optional": true,
+                            "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                }
+            }
+        },
+        "tp\\TouchPointWP\\TouchPointWP_Exception": {
+            "api": true,
+            "kind": "class",
+            "abstract": false,
+            "final": false,
+            "parent": "Exception",
+            "interfaces": [
+                "Stringable",
+                "Throwable"
+            ],
+            "traits": [],
+            "constants": [],
+            "properties": [],
+            "methods": []
+        },
+        "tp\\TouchPointWP\\TouchPointWP_Settings": {
+            "api": false,
+            "constants": [],
+            "properties": [],
+            "methods": {
+                "__get": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": null,
+                    "returnsRef": false,
+                    "parameters": [
+                        {
+                            "name": "what",
+                            "type": "string",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
+                }
+            }
+        },
+        "tp\\TouchPointWP\\extraValues": {
+            "api": true,
+            "kind": "trait",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "constants": [],
+            "properties": [],
+            "methods": {
+                "ExtraValues": {
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "final": false,
+                    "returnType": "?tp\\TouchPointWP\\ExtraValueHandler",
+                    "returnsRef": false,
+                    "parameters": []
+                }
+            }
+        }
+    },
+    "hooks": [
+        "apply_filters:TouchPointWP_settings_fields",
+        "apply_filters:tp_adjust_time_string",
+        "apply_filters:tp_allow_contact",
+        "apply_filters:tp_app_events_content",
+        "apply_filters:tp_app_events_css_url",
+        "apply_filters:tp_auto_redirect_login",
+        "apply_filters:tp_include_actions_style",
+        "apply_filters:tp_include_script_strtolower($name)",
+        "apply_filters:tp_include_style_strtolower($name)",
+        "apply_filters:tp_inv_allow_contact",
+        "apply_filters:tp_involvement_actions",
+        "apply_filters:tp_involvement_attributes",
+        "apply_filters:tp_menu_settings",
+        "apply_filters:tp_partner_actions",
+        "apply_filters:tp_partner_attributes",
+        "apply_filters:tp_person_actions",
+        "apply_filters:tp_person_allow_contact",
+        "apply_filters:tp_post_standardize_html",
+        "apply_filters:tp_pre_standardize_html",
+        "apply_filters:tp_prevent_admin_bar",
+        "apply_filters:tp_standardize_allowed_tags",
+        "apply_filters:tp_standardize_h_tags_max_h",
+        "apply_filters:tp_standardize_html",
+        "apply_filters:tp_use_css",
+        "apply_filters:tp_use_default_templates",
+        "apply_filters:tp_use_person_link"
+    ],
+    "templates": [
+        "admin/invKoForm.php",
+        "admin/locationsKoForm.php",
+        "involvement-archive.php",
+        "involvement-single.php",
+        "partner-archive.php",
+        "partner-single.php",
+        "parts/involvement-list-item.php",
+        "parts/involvement-list-none.php",
+        "parts/involvement-nearby-list.php",
+        "parts/partner-list-item.php",
+        "parts/person-list-item.php",
+        "parts/person-list.php"
+    ]
+}
