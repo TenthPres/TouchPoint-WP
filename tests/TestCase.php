@@ -24,7 +24,8 @@ abstract class TestCase extends PolyfillsTestCase
     use ReflectionHelpers;
 
     /**
-     * The static properties in which Utilities keeps the current time and the client's IP address.
+     * The static properties in which Utilities keeps the current time and the client's IP address.  (Its color assignments are
+     * reset separately, since they're an array.)
      */
     private const UTILITIES_CACHES = [
         '_dateTimeNow',
@@ -81,6 +82,9 @@ abstract class TestCase extends PolyfillsTestCase
         foreach (self::UTILITIES_CACHES as $property) {
             self::setStatic(Utilities::class, $property, null);
         }
+
+        // The colors handed out so far, which depend on the order items were first seen in.
+        self::setStatic(Utilities::class, 'colorAssignments', []);
     }
 
     /**

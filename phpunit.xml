@@ -6,10 +6,8 @@
          verbose="true">
     <testsuites>
         <testsuite name="unit">
-            <!-- Integration is listed first, as it was when this suite was every test in the tests directory: some of
-                 the tests depend on static state that the unit tests change. -->
-            <directory>tests/Integration</directory>
             <directory>tests/Unit</directory>
+            <directory>tests/Integration</directory>
         </testsuite>
         <!-- Compares the plugin's API to tests/api-surface.json.  See tests/README.md.  Run it on its own with the
              api-surface test suite. -->
