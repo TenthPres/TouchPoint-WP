@@ -7,7 +7,7 @@
 namespace tp\TouchPointWP\Tests\Unit\Utilities;
 
 use tp\TouchPointWP\Utilities;
-use PHPUnit\Framework\TestCase;
+use tp\TouchPointWP\Tests\TestCase;
 
 class Colors_Test extends TestCase
 {

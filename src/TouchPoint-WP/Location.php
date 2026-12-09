@@ -138,6 +138,10 @@ class Location implements hasGeo
         }
 
 		foreach ($d as $l) {
+            // Entries that aren't objects with a name can't be locations, and are dropped.
+            if (!is_object($l) || !isset($l->name) || !is_string($l->name)) {
+                continue;
+            }
             $do[] = new self($l);
 		}
 

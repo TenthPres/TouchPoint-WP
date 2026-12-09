@@ -124,4 +124,13 @@ class Location_Test extends TestCase
         $this->assertSame('[]', Location::validateSetting('"text"'));
         $this->assertSame('[]', Location::validateSetting('null'));
     }
+
+    public function test_validateSetting_entriesThatAreNotLocationsAreDropped(): void
+    {
+        $json   = '[5, "text", null, [], {"lat": 1}, {"name": 7}, {"name": "Main Campus"}]';
+        $result = json_decode(Location::validateSetting($json), true);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('Main Campus', $result[0]['name']);
+    }
 }
