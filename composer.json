@@ -42,7 +42,8 @@
   },
   "scripts": {
     "test": "phpunit",
-    "update-api-snapshot": "@php tests/update-api-snapshot.php"
+    "update-api-snapshot": "@php tests/update-api-snapshot.php",
+    "api-diff": "@php tests/api-diff.php"
   },
   "config": {
     "allow-plugins": {
