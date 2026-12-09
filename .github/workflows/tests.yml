@@ -2,10 +2,15 @@ name: Tests
 
 on:
   push:
+    branches: [master]
   pull_request:
 
 jobs:
+  # Fails if the code no longer matches tests/api-surface.json.  Only enforced where the snapshot is meant to be current:
+  # pushes to master, and pull requests into master.  Long-running branches such as `next` accumulate API changes until
+  # the snapshot is regenerated at the merge into master, so they're covered by the api-diff report below instead.
   api-surface:
+    if: github.event_name == 'push' || github.base_ref == 'master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,3 +20,27 @@ jobs:
           tools: composer
       - run: composer install --no-interaction --prefer-dist
       - run: composer test
+
+  # Reports the API changes a pull request makes relative to its base branch.  Informational: it never fails the check,
+  # so a PR into `next` isn't blocked by changes already on `next`, and the changes in next -> master are listed, not
+  # blocked.  To make breaking changes fail, add --fail-on-breaking.
+  api-diff:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+      - run: composer install --no-interaction --prefer-dist
+      - name: API changes compared with the base branch
+        run: |
+          {
+            echo '## API changes compared with `${{ github.base_ref }}`'
+            echo '```'
+            composer api-diff -- "origin/${{ github.base_ref }}" || echo "(Could not compare: the base branch may have no API snapshot.)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
