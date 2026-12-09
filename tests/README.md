@@ -15,7 +15,9 @@ Something is API when its docblock contains an `@api` tag. `tests/api-surface.js
 - **Constants, properties, and methods** tagged `@api`, each individually: visibility, static/abstract/final, parameter
   names, types, defaults, by-reference/variadic, and return types. A class whose members are tagged but which is not
   itself tagged is tracked for those members only.
-- **Hooks**: the filters and actions the plugin provides (`apply_filters` / `do_action` using `HOOK_PREFIX` or `TOKEN`).
+- **Hooks**: the filters and actions the plugin provides: `apply_filters` / `do_action` calls whose name starts with the
+  plugin's prefix, whether written as a literal (`'tp_use_css'`) or built from the prefix constants. Hooks are recorded
+  by their resolved name, so switching between those two forms isn't a change.
   These are all tracked, without tagging.
 - **Templates**: files under `src/templates`, which themes may override. These are all tracked, without tagging.
 

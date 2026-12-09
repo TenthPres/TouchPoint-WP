@@ -222,7 +222,36 @@ class ApiSurface
     }
 
     /**
-     * @return string[] Names (as written in the source) of filters and actions the plugin offers, sorted.
+     * The plugin's hook prefix, and its token, as defined in TouchPointWP.  Hooks are written in the source either as
+     * literals ('tp_use_css') or as concatenations with these constants (TouchPointWP::HOOK_PREFIX . 'use_css'), and
+     * are compared here by their resolved names.
+     */
+    private const HOOK_PREFIX = 'tp_';
+    private const TOKEN       = 'TouchPointWP';
+
+    /**
+     * Converts the first argument of apply_filters / do_action, as written in the source, to the hook's name.
+     *
+     * @param string $expr The argument expression.
+     *
+     * @return string The hook name.  If it is built dynamically, the dynamic part is left as written in the source.
+     */
+    private static function normalizeHookName(string $expr): string
+    {
+        $expr = preg_replace('/\s+/', '', $expr);
+        $expr = str_replace('"', "'", $expr);
+        // Resolve the plugin's constants, so "TouchPointWP::HOOK_PREFIX.'x'" and "'tp_x'" are the same hook.
+        $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)(?:HOOK_PREFIX|SETTINGS_PREFIX)\.\'#', "'" . self::HOOK_PREFIX, $expr);
+        $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)TOKEN\.\'#', "'" . self::TOKEN, $expr);
+        // A plain literal is just its text.
+        if (preg_match("/^'([^']*)'$/", $expr, $lit)) {
+            return $lit[1];
+        }
+        return ltrim($expr, "'");
+    }
+
+    /**
+     * @return string[] Names (resolved) of filters and actions the plugin offers, sorted.
      */
     private static function hooks(): array
     {
@@ -237,10 +266,9 @@ class ApiSurface
             // Match the first argument of apply_filters / do_action, up to the first top-level comma.
             if (preg_match_all('/\b(apply_filters|do_action)(?:_ref_array)?\s*\(\s*((?:[^,()]|\([^()]*\))+)/', $src, $mm, PREG_SET_ORDER)) {
                 foreach ($mm as $m) {
-                    $name = preg_replace('/\s+/', '', $m[2]);
-                    $name = str_replace('"', "'", $name);
+                    $name = self::normalizeHookName($m[2]);
                     // Only hooks the plugin owns; WordPress core and third-party hooks it merely calls aren't its API.
-                    if (strpos($name, 'HOOK_PREFIX') !== false || strpos($name, 'TOKEN') !== false) {
+                    if (strpos($name, self::HOOK_PREFIX) === 0 || strpos($name, self::TOKEN . '_') === 0) {
                         $found[$m[1] . ':' . $name] = true;
                     }
                 }
