@@ -1,8 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true" cacheResult="false">
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.5/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         verbose="true">
     <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <!-- Compares the plugin's API to tests/api-surface.json.  See tests/README.md.  Run it on its own with the
+             api-surface test suite. -->
         <testsuite name="api-surface">
-            <directory suffix="Test.php">tests</directory>
+            <file>tests/ApiSurfaceTest.php</file>
         </testsuite>
     </testsuites>
+    <coverage pathCoverage="true" disableCodeCoverageIgnore="true">
+        <include>
+            <directory suffix=".php">src</directory>
+        </include>
+    </coverage>
+    <php>
+        <const name="WP_TESTS_PHPUNIT_POLYFILLS_PATH" value="vendor/yoast/phpunit-polyfills"/>
+    </php>
 </phpunit>
