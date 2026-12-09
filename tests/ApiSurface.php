@@ -247,7 +247,9 @@ class ApiSurface
         if (preg_match("/^'([^']*)'$/", $expr, $lit)) {
             return $lit[1];
         }
-        return ltrim($expr, "'");
+        // Built dynamically: drop the string-literal quotes and joining dots, leaving e.g. tp_include_script_strtolower($name).
+        $expr = str_replace(["'.", ".'"], '', $expr);
+        return str_replace("'", '', $expr);
     }
 
     /**

@@ -16,8 +16,10 @@ Something is API when its docblock contains an `@api` tag. `tests/api-surface.js
   names, types, defaults, by-reference/variadic, and return types. A class whose members are tagged but which is not
   itself tagged is tracked for those members only.
 - **Hooks**: the filters and actions the plugin provides: `apply_filters` / `do_action` calls whose name starts with the
-  plugin's prefix, whether written as a literal (`'tp_use_css'`) or built from the prefix constants. Hooks are recorded
-  by their resolved name, so switching between those two forms isn't a change.
+  plugin's prefix (`tp_`) or its token (`TouchPointWP_`), whether written as a literal (`'tp_use_css'`) or built from the
+  `HOOK_PREFIX`, `SETTINGS_PREFIX`, or `TOKEN` constants. Hooks are recorded by their resolved name, so switching
+  between those forms isn't a change. Names built from a variable are recorded with the variable expression, e.g.
+  `tp_include_script_strtolower($name)`.
   These are all tracked, without tagging.
 - **Templates**: files under `src/templates`, which themes may override. These are all tracked, without tagging.
 
@@ -68,3 +70,13 @@ On failure, PHPUnit shows a diff of the snapshot against the current code, per c
   `WP_User_Query`) needed for the plugin's files to declare their classes.
 - Generate the snapshot with the PHP version CI uses (see `.github/workflows/tests.yml`); reflection output can differ
   slightly between PHP versions.
+
+## Seeing what changed
+
+`composer api-diff` compares the API in the working tree against the snapshot at a git ref (default `origin/master`), and sorts the differences into **breaking** (removed or changed signatures, removed hooks or templates, removed tags) and **additive** (new members, hooks, or templates; new optional parameters). It reads only what is tagged `@api`.
+
+```
+composer api-diff -- <ref> [--json] [--fail-on-breaking]
+```
+
+It is a report, not a test: on a long-running branch like `next`, it is the list of API changes to review before merging to `master`.
