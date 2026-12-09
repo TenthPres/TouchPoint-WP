@@ -703,6 +703,50 @@ class Utilities_Test extends TestCase
 		$this->assertSame('2001:db8::1', Utilities::getClientIp());
 	}
 
+	public function test_getClientIp_acceptsAPublicIpv4Address(): void
+	{
+		$this->requestFrom(['REMOTE_ADDR' => '8.8.8.8']);
+
+		$this->assertSame('8.8.8.8', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_acceptsAPublicIpv6Address(): void
+	{
+		$this->requestFrom(['REMOTE_ADDR' => '2606:4700:4700::1111']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_prefersAPublicIpv6AddressToAPrivateIpv4Address(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '192.168.1.20, 2606:4700:4700::1111']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_normalizeIp_equivalentIpv6SpellingsAreIdentical(): void
+	{
+		$expected = '2606:4700:4700::1111';
+
+		foreach (['2606:4700:4700::1111', '2606:4700:4700:0:0:0:0:1111', '2606:4700:4700:0000:0000:0000:0000:1111', '2606:4700:4700::1111'] as $ip) {
+			$this->assertSame($expected, Utilities::normalizeIp($ip));
+		}
+		$this->assertSame('2606:4700:4700::abcd', Utilities::normalizeIp('2606:4700:4700::ABCD'));
+	}
+
+	public function test_normalizeIp_ipv4IsUnchanged(): void
+	{
+		$this->assertSame('8.8.8.8', Utilities::normalizeIp('8.8.8.8'));
+	}
+
+	public function test_normalizeIp_invalidInput(): void
+	{
+		$this->assertNull(Utilities::normalizeIp(null));
+		$this->assertNull(Utilities::normalizeIp(''));
+		$this->assertNull(Utilities::normalizeIp('unknown'));
+		$this->assertNull(Utilities::normalizeIp('8.8.8.8, 8.8.4.4'));
+	}
+
 	public function test_getClientIp_noAddress(): void
 	{
 		$this->requestFrom([]);
