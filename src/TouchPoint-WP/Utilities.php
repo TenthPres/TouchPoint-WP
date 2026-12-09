@@ -1026,14 +1026,39 @@ abstract class Utilities
 			];
 
 			foreach ($ipHeaderKeys as $k) {
-				if ( ! empty($_SERVER[$k]) && filter_var($_SERVER[$k], FILTER_VALIDATE_IP)) {
-					self::$_clientIp = $_SERVER[$k];
-					break;
+				if (empty($_SERVER[$k])) {
+					continue;
+				}
+				// Proxy headers may contain a list (client, proxy1, proxy2).  Use the first valid address.
+				foreach (explode(',', $_SERVER[$k]) as $candidate) {
+					$candidate = trim($candidate);
+					if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+						self::$_clientIp = $candidate;
+						break 2;
+					}
 				}
 			}
 		}
 
 		return self::$_clientIp;
+	}
+
+	/**
+	 * Convert an IP address to a canonical form, so that equivalent IPv6 spellings (compression, leading zeros, case)
+	 * can be compared.
+	 *
+	 * @param ?string $ip
+	 *
+	 * @return ?string The canonical address, or null if the input isn't a valid IP address.
+	 */
+	public static function normalizeIp(?string $ip): ?string
+	{
+		if ($ip === null || ! filter_var($ip, FILTER_VALIDATE_IP)) {
+			return null;
+		}
+		$packed = inet_pton($ip);
+
+		return $packed === false ? null : inet_ntop($packed);
 	}
 
 	/**

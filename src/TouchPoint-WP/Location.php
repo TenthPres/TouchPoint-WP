@@ -56,15 +56,18 @@ class Location implements hasGeo
 	{
 		$ipAddress = $ipAddress ?? Utilities::getClientIp();
 
-		$s = TouchPointWP::instance()->settings->locations_json;
-		if ( ! str_contains($s, "\"" . $ipAddress . "\"")) {
+		// Compare canonical forms, since an IPv6 address can be written many ways.
+		$ipAddress = Utilities::normalizeIp($ipAddress);
+		if ($ipAddress === null) {
 			return null;
 		}
 
 		$locs = self::getLocations();
 		foreach ($locs as $l) {
-			if (in_array($ipAddress, $l->ipAddresses, true)) {
-				return $l;
+			foreach ($l->ipAddresses as $locIp) {
+				if (Utilities::normalizeIp($locIp) === $ipAddress) {
+					return $l;
+				}
 			}
 		}
 
