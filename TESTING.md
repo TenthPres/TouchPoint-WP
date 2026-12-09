@@ -9,7 +9,7 @@ This project uses:
 - **Yoast PHPUnit Polyfills**, so tests can use the same `set_up()` and `tear_down()` methods across PHPUnit versions
 - **A small set of WordPress functions** implemented in `tests/bootstrap.php`, including the filter system
 - **WordPress's own test library** (the `wp-phpunit` package) and a copy of WordPress (`johnpbloch/wordpress-core`), both
-  installed by Composer, for the tests that need a real WordPress
+  installed by Composer, for the tests that need WordPress itself
 
 There are two test suites, which can't run in the same process:
 
@@ -18,10 +18,9 @@ There are two test suites, which can't run in the same process:
 | **Unit and integration** | `tests/Unit/`, `tests/Integration/` | Not loaded.  The bootstrap defines just the WordPress functions the tests need. | `composer test` |
 | **WordPress** | `tests/WordPress/` | Loaded, with a database. | `composer test-wp` |
 
-The first is fast and runs anywhere PHP and Composer do.  It covers code that doesn't depend on a real WordPress:
+The first is fast and runs anywhere with PHP and Composer.  It covers code that doesn't depend on a real WordPress:
 utilities, value objects, date and schedule logic, and the way filters are applied.  The second covers code that reads
-or writes posts, post meta, terms, users, and options, and runs the plugin the way WordPress does.  Prefer the first
-whenever a behavior can be tested there.
+or writes posts, post meta, terms, users, and options, and runs the plugin the way WordPress does.
 
 ## Running Tests
 
@@ -327,20 +326,6 @@ clutter the test output.
 - Test methods should be named `test_{methodName}_{scenario}` (e.g., `test_distance_samePoint`)
 - Use descriptive names that explain what is being tested
 
-### Assertions
-
-PHPUnit provides many assertion methods. Common ones include:
-
-- `assertSame($expected, $actual)` - Strict equality check
-- `assertEquals($expected, $actual)` - Loose equality check
-- `assertTrue($condition)` - Check if condition is true
-- `assertFalse($condition)` - Check if condition is false
-- `assertNull($value)` - Check if value is null
-- `assertInstanceOf($class, $object)` - Check object type
-- `assertEqualsWithDelta($expected, $actual, $delta)` - Check numeric equality with tolerance
-
-See the [PHPUnit documentation](https://phpunit.readthedocs.io/) for more assertion methods.
-
 ## Continuous Integration
 
 Tests run automatically on every push and pull request via GitHub Actions (`.github/workflows/tests.yml`).  The
@@ -360,9 +345,7 @@ A third job, "Measure Code Coverage", measures the unit tests and the WordPress 
 - It runs each suite with Xdebug, recording its coverage to a file (`--coverage-php`), because PHPUnit records one run
   at a time.  Then `phpcov` merges the two files into one report, so a line counts as covered if either suite runs it.
 - It prints the overall percentage in the run, and puts it in the run's summary.
-- It uploads the merged report as an artifact, and submits it to [Coveralls](https://coveralls.io).  The repository has
-  to be enabled at coveralls.io first.  A problem submitting doesn't fail the run, so check the step's log if results
-  don't appear.
+- It uploads the merged report as an artifact, and submits it to [Coveralls](https://coveralls.io).
 
 You can view the test results in the "Actions" tab of the GitHub repository.
 
@@ -371,42 +354,8 @@ You can view the test results in the "Actions" tab of the GitHub repository.
 1. **Write isolated tests** - Each test should be independent and not rely on other tests
 2. **Test one thing per test** - Each test method should verify one specific behavior
 3. **Use descriptive test names** - Test names should clearly explain what is being tested
-4. **Use the lightest suite that can test it** - If the behavior doesn't need WordPress's database, test it in `tests/Unit/` and stub the WordPress functions it needs in `tests/bootstrap.php`.  Use `tests/WordPress/` for what really needs posts, terms, users, or options.
+4. **Use the lightest suite that can test it** - If the behavior doesn't need WordPress's database, test it in `tests/Unit/` and stub the WordPress functions it needs in `tests/bootstrap.php`.  Use `tests/WordPress/` for what really needs posts, terms, users, options, or logic inherent within WordPress.
 5. **Keep tests fast** - Unit tests should run quickly; avoid unnecessary setup or external calls
 6. **Test edge cases** - Include tests for boundary conditions, error cases, and unusual inputs
 7. **Watch static state** - Static properties and caches persist between tests; reset them in `set_up()`
 8. **Maintain tests** - Update tests when you change code; failing tests should be fixed, not removed
-
-## Troubleshooting
-
-### Tests fail with "undefined constant" errors
-
-Make sure all required constants are defined in `tests/bootstrap.php`.
-
-### Tests fail with "undefined function" errors
-
-The code is calling a WordPress function that the bootstrap doesn't provide.  Add a stub to `tests/bootstrap.php`.
-
-### Can't run tests
-
-Ensure you have installed the development dependencies.  Composer installs them by default, so this only happens if
-the dependencies were last installed with `--no-dev` (for example, by a build).  Run:
-
-```bash
-composer install
-```
-
-### The WordPress tests say a PHP extension is missing
-
-`bin/test-wp.sh` needs PHP's `mysqli` extension, and WordPress itself needs `mbstring`, `xml` (which provides `dom`), and
-others.  See "Running them" above for the packages to install.
-
-### The WordPress tests fail with "Error establishing a database connection"
-
-The database in `TP_TESTS_DB_HOST` isn't reachable, or doesn't exist.  Unset the variable to use the temporary database
-that `bin/test-wp.sh` makes, or create the database named by `TP_TESTS_DB_NAME`.
-
-### `bin/test-wp.sh` fails with "\r: command not found"
-
-The script was checked out with Windows line endings.  `.gitattributes` keeps `.sh` files in Unix line endings, so
-`git add --renormalize .` (or checking the file out again) fixes it.
