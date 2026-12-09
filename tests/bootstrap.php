@@ -50,6 +50,7 @@ if (!defined('YEAR_IN_SECONDS')) {
 if (!function_exists('add_filter')) {
     function add_filter($hook, $callback, $priority = 10, $accepted_args = 1) {
         global $_wp_filters;
+        static $order = 0;
         if (!isset($_wp_filters)) {
             $_wp_filters = [];
         }
@@ -59,7 +60,8 @@ if (!function_exists('add_filter')) {
         $_wp_filters[$hook][] = [
             'callback' => $callback,
             'priority' => $priority,
-            'accepted_args' => $accepted_args
+            'accepted_args' => $accepted_args,
+            'order' => $order++,
         ];
         return true;
     }
@@ -76,7 +78,7 @@ if (!function_exists('apply_filters')) {
         
         // Sort by priority
         usort($_wp_filters[$hook], function($a, $b) {
-            return $a['priority'] <=> $b['priority'];
+            return [$a['priority'], $a['order']] <=> [$b['priority'], $b['order']];
         });
         
         foreach ($_wp_filters[$hook] as $filter) {
