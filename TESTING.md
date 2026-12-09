@@ -328,13 +328,13 @@ clutter the test output.
 
 ## Continuous Integration
 
-Tests run automatically on every push and pull request via GitHub Actions (`.github/workflows/tests.yml`).  The
+Tests run automatically on every pull request, and on pushes to `master`, via GitHub Actions (`.github/workflows/tests.yml`).  The
 workflow:
 
 - Runs on PHP 8.0, 8.1, 8.2, 8.3, 8.4, and 8.5.  The versions run independently, so one failing doesn't cancel the others.
 - Validates `composer.json`
 - Runs `composer update` rather than `composer install`, so each PHP version gets dependencies it can use
-- Runs the complete test suite with `composer test`
+- Runs the unit and integration tests with `composer test -- --testsuite unit`
 
 A second job, "Run WordPress Tests", runs the tests that need WordPress on PHP 8.0, 8.4, and 8.5, with a MySQL 8.4
 service.  It runs `bin/test-wp.sh --exclude-group known-issue`, so the problems the tests have found don't turn the run
@@ -346,6 +346,14 @@ A third job, "Measure Code Coverage", measures the unit tests and the WordPress 
   at a time.  Then `phpcov` merges the two files into one report, so a line counts as covered if either suite runs it.
 - It prints the overall percentage in the run, and puts it in the run's summary.
 - It uploads the merged report as an artifact, and submits it to [Coveralls](https://coveralls.io).
+
+Two more jobs cover the plugin's API, which the unit tests don't (see `tests/README.md`):
+
+- "Check API Surface" compares the code to `tests/api-surface.json`, on PHP 8.4.  It only runs for pushes to `master` and
+  pull requests into `master`, since a long-running branch such as `next` accumulates API changes until the snapshot is
+  regenerated at the merge.
+- "Report API Changes" runs on every pull request and writes the API changes it makes, relative to the base branch, to the
+  run's summary (`composer api-diff`).  It doesn't fail the run.
 
 You can view the test results in the "Actions" tab of the GitHub repository.
 
