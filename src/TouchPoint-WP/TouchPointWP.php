@@ -1407,12 +1407,19 @@ class TouchPointWP
 		}
 
 		$ip_pton = inet_pton($ip);
+		if ($ip_pton === false) {
+			return false;
+		}
+
+		// The packed address is binary, so it's passed as hex to avoid quoting/escaping problems.  (IPv6 addresses are
+		// 16 bytes, so they're much more likely than IPv4 to contain bytes that would break a quoted literal.)
+		$ip_hex = bin2hex($ip_pton);
 
 		global $wpdb;
 		$tableName = $wpdb->base_prefix . self::TABLE_IP_GEO;
 		$days = self::TTU_IP_GEO;
 		/** @noinspection SqlResolve */
-		$q = $wpdb->prepare("SELECT * FROM $tableName WHERE ip = %s and updatedDt > (NOW() - INTERVAL $days DAY)", $ip_pton);
+		$q = $wpdb->prepare("SELECT * FROM $tableName WHERE ip = UNHEX(%s) and updatedDt > (NOW() - INTERVAL $days DAY)", $ip_hex);
 		$cache = $wpdb->get_row($q);
 		if ($cache) {
 			$this->ipData = $cache->data;
@@ -1477,8 +1484,8 @@ class TouchPointWP
 		/** @noinspection SqlResolve */
 		$q = $wpdb->prepare( "
 			INSERT INTO $tableName (ip, updatedDt, data)
-			VALUES ('$ip_pton', NOW(), %s) ON DUPLICATE KEY UPDATE updatedDt = NOW(), data = %s;",
-			$return, $return);
+			VALUES (UNHEX(%s), NOW(), %s) ON DUPLICATE KEY UPDATE updatedDt = NOW(), data = %s;",
+			$ip_hex, $return, $return);
 		$wpdb->query($q);
 
 		return $return;

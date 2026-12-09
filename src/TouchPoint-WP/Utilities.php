@@ -1244,6 +1244,9 @@ abstract class Utilities
 	 * its sender chooses, so the result is only suitable for approximate purposes, like geolocation.  It must not be
 	 * used for authentication or access control.
 	 *
+	 * Lists of addresses (as proxies produce) are searched in order.  The first public address is returned; if there
+	 * are only private or reserved addresses, the first of those is returned instead.
+	 *
 	 * @return ?string The address, or null if there isn't a valid one.
 	 */
 	public static function getClientIp(): ?string
@@ -1258,15 +1261,50 @@ abstract class Utilities
 				'REMOTE_ADDR'
 			];
 
+			// The first valid address that isn't private or reserved is used.  If there isn't one, the first valid
+			// address is used, which still allows matching addresses on a private network.
+			$firstNonPublic = null;
+
 			foreach ($ipHeaderKeys as $k) {
-				if ( ! empty($_SERVER[$k]) && filter_var($_SERVER[$k], FILTER_VALIDATE_IP)) {
-					self::$_clientIp = $_SERVER[$k];
-					break;
+				if (empty($_SERVER[$k])) {
+					continue;
+				}
+				// Proxy headers may contain a list (client, proxy1, proxy2).
+				foreach (explode(',', $_SERVER[$k]) as $candidate) {
+					$candidate = trim($candidate);
+					if ( ! filter_var($candidate, FILTER_VALIDATE_IP)) {
+						continue;
+					}
+					if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+						self::$_clientIp = $candidate;
+						break 2;
+					}
+					$firstNonPublic ??= $candidate;
 				}
 			}
+
+			self::$_clientIp ??= $firstNonPublic;
 		}
 
 		return self::$_clientIp;
+	}
+
+	/**
+	 * Convert an IP address to a canonical form, so that equivalent IPv6 spellings (compression, leading zeros, case)
+	 * can be compared.
+	 *
+	 * @param ?string $ip
+	 *
+	 * @return ?string The canonical address, or null if the input isn't a valid IP address.
+	 */
+	public static function normalizeIp(?string $ip): ?string
+	{
+		if ($ip === null || ! filter_var($ip, FILTER_VALIDATE_IP)) {
+			return null;
+		}
+		$packed = inet_pton($ip);
+
+		return $packed === false ? null : inet_ntop($packed);
 	}
 
 	/**

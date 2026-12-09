@@ -703,6 +703,50 @@ class Utilities_Test extends TestCase
 		$this->assertSame('2001:db8::1', Utilities::getClientIp());
 	}
 
+	public function test_getClientIp_acceptsAPublicIpv4Address(): void
+	{
+		$this->requestFrom(['REMOTE_ADDR' => '8.8.8.8']);
+
+		$this->assertSame('8.8.8.8', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_acceptsAPublicIpv6Address(): void
+	{
+		$this->requestFrom(['REMOTE_ADDR' => '2606:4700:4700::1111']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_prefersAPublicIpv6AddressToAPrivateIpv4Address(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '192.168.1.20, 2606:4700:4700::1111']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_normalizeIp_equivalentIpv6SpellingsAreIdentical(): void
+	{
+		$expected = '2606:4700:4700::1111';
+
+		foreach (['2606:4700:4700::1111', '2606:4700:4700:0:0:0:0:1111', '2606:4700:4700:0000:0000:0000:0000:1111', '2606:4700:4700::1111'] as $ip) {
+			$this->assertSame($expected, Utilities::normalizeIp($ip));
+		}
+		$this->assertSame('2606:4700:4700::abcd', Utilities::normalizeIp('2606:4700:4700::ABCD'));
+	}
+
+	public function test_normalizeIp_ipv4IsUnchanged(): void
+	{
+		$this->assertSame('8.8.8.8', Utilities::normalizeIp('8.8.8.8'));
+	}
+
+	public function test_normalizeIp_invalidInput(): void
+	{
+		$this->assertNull(Utilities::normalizeIp(null));
+		$this->assertNull(Utilities::normalizeIp(''));
+		$this->assertNull(Utilities::normalizeIp('unknown'));
+		$this->assertNull(Utilities::normalizeIp('8.8.8.8, 8.8.4.4'));
+	}
+
 	public function test_getClientIp_noAddress(): void
 	{
 		$this->requestFrom([]);
@@ -726,11 +770,39 @@ class Utilities_Test extends TestCase
 		$this->assertSame('203.0.113.9', Utilities::getClientIp());
 	}
 
-	public function test_getClientIp_aListOfAddressesIsNotUsed(): void
+	public function test_getClientIp_usesTheFirstAddressInAList(): void
 	{
-		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '203.0.113.9, 10.0.0.1', 'REMOTE_ADDR' => '192.0.2.5']);
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '203.0.113.9, 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
 
-		$this->assertSame('192.0.2.5', Utilities::getClientIp());
+		$this->assertSame('203.0.113.9', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_usesTheFirstValidAddressInAList(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => 'unknown, 2606:4700:4700::1111 , 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_skipsPrivateAddressesInAList(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '10.0.0.1, fd00::5, 203.0.113.9', 'REMOTE_ADDR' => '192.168.1.1']);
+
+		$this->assertSame('203.0.113.9', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_prefersAPublicAddressInALaterHeader(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '10.0.0.1', 'REMOTE_ADDR' => '2606:4700:4700::1111']);
+
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_usesTheFirstPrivateAddressIfThereIsNoPublicOne(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '10.0.0.7, 192.168.1.1', 'REMOTE_ADDR' => '127.0.0.1']);
+
+		$this->assertSame('10.0.0.7', Utilities::getClientIp());
 	}
 
 	public function test_getClientIp_headersAreUsedInOrder(): void
