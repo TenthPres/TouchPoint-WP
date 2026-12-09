@@ -779,9 +779,9 @@ class Utilities_Test extends TestCase
 
 	public function test_getClientIp_usesTheFirstValidAddressInAList(): void
 	{
-		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => 'unknown, 2001:db8::7 , 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => 'unknown, 2606:4700:4700::1111 , 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
 
-		$this->assertSame('2001:db8::7', Utilities::getClientIp());
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
 	}
 
 	public function test_getClientIp_skipsPrivateAddressesInAList(): void
@@ -793,9 +793,9 @@ class Utilities_Test extends TestCase
 
 	public function test_getClientIp_prefersAPublicAddressInALaterHeader(): void
 	{
-		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '10.0.0.1', 'REMOTE_ADDR' => '2001:db8::1']);
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '10.0.0.1', 'REMOTE_ADDR' => '2606:4700:4700::1111']);
 
-		$this->assertSame('2001:db8::1', Utilities::getClientIp());
+		$this->assertSame('2606:4700:4700::1111', Utilities::getClientIp());
 	}
 
 	public function test_getClientIp_usesTheFirstPrivateAddressIfThereIsNoPublicOne(): void
