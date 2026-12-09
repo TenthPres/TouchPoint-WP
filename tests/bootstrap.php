@@ -8,6 +8,20 @@ define('ABSPATH', __DIR__ . '/');
 define('WPINC', 'wp-includes');
 define('TOUCHPOINT_COMPOSER_ENABLED', true); // Normally defined by touchpoint-wp.php; the Composer autoloader is in use.
 
+// WordPress time constants, which some class constants are defined in terms of.
+foreach ([
+    'MINUTE_IN_SECONDS' => 60,
+    'HOUR_IN_SECONDS'   => 3600,
+    'DAY_IN_SECONDS'    => 86400,
+    'WEEK_IN_SECONDS'   => 604800,
+    'MONTH_IN_SECONDS'  => 2592000,
+    'YEAR_IN_SECONDS'   => 31536000,
+] as $name => $value) {
+    if (!defined($name)) {
+        define($name, $value);
+    }
+}
+
 // Minimal stand-ins for the WordPress classes that plugin classes extend, so reflection can resolve their parents.
 if (!class_exists('WP_User')) {
     class WP_User {}
