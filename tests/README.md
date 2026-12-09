@@ -73,7 +73,7 @@ On failure, PHPUnit shows a diff of the snapshot against the current code, per c
 
 ## Seeing what changed
 
-`composer api-diff` compares the API in the working tree against the snapshot at a git ref (default `origin/master`), and sorts the differences into **breaking** (removed or changed signatures, removed hooks or templates, removed tags) and **additive** (new members, hooks, or templates; new optional parameters). It reads only what is tagged `@api`.
+`composer api-diff` compares the API in the working tree against the snapshot at a git ref (default `origin/master`), and sorts the differences into **breaking** (removed or changed signatures, removed hooks or templates, removed tags) and **additive** (new members, hooks, or templates; new optional parameters). Like the tests, it sees only tagged classes and members, but it always includes hooks and templates, which are tracked without tagging.
 
 ```
 composer api-diff -- <ref> [--json] [--fail-on-breaking]

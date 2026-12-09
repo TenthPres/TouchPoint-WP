@@ -10,8 +10,9 @@
  *  --fail-on-breaking  Exit with status 1 if any breaking change is found (for CI).
  *
  * The "current API" is built from the code in the working tree, not from the snapshot file here, so this works
- * whether or not the snapshot has been regenerated.  It only sees what is tagged `@api`, so an untagged member that
- * changed or disappeared is invisible to it; removing a tag from a member, however, is reported as breaking.
+ * whether or not the snapshot has been regenerated.  Among classes and their members, it only sees what is tagged
+ * `@api`, so an untagged member that changed or disappeared is invisible to it; removing a tag from a member,
+ * however, is reported as breaking.  Hooks and templates are always included, tagged or not.
  */
 
 use tp\TouchPointWP\Tests\ApiSurface;

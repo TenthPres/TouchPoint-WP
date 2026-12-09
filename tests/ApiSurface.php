@@ -226,7 +226,8 @@ class ApiSurface
      * literals ('tp_use_css') or as concatenations with these constants (TouchPointWP::HOOK_PREFIX . 'use_css'), and
      * are compared here by their resolved names.
      */
-    private const HOOK_PREFIX = 'tp_';
+    private const HOOK_PREFIX     = 'tp_';
+    private const SETTINGS_PREFIX = 'tp_';
     private const TOKEN       = 'TouchPointWP';
 
     /**
@@ -241,7 +242,8 @@ class ApiSurface
         $expr = preg_replace('/\s+/', '', $expr);
         $expr = str_replace('"', "'", $expr);
         // Resolve the plugin's constants, so "TouchPointWP::HOOK_PREFIX.'x'" and "'tp_x'" are the same hook.
-        $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)(?:HOOK_PREFIX|SETTINGS_PREFIX)\.\'#', "'" . self::HOOK_PREFIX, $expr);
+        $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)HOOK_PREFIX\.\'#', "'" . self::HOOK_PREFIX, $expr);
+        $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)SETTINGS_PREFIX\.\'#', "'" . self::SETTINGS_PREFIX, $expr);
         $expr = preg_replace('#(?:[\w\\\\]+::|\$this->parent::)TOKEN\.\'#', "'" . self::TOKEN, $expr);
         // A plain literal is just its text.
         if (preg_match("/^'([^']*)'$/", $expr, $lit)) {
