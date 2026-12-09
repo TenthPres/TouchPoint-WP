@@ -726,11 +726,18 @@ class Utilities_Test extends TestCase
 		$this->assertSame('203.0.113.9', Utilities::getClientIp());
 	}
 
-	public function test_getClientIp_aListOfAddressesIsNotUsed(): void
+	public function test_getClientIp_usesTheFirstAddressInAList(): void
 	{
-		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '203.0.113.9, 10.0.0.1', 'REMOTE_ADDR' => '192.0.2.5']);
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => '203.0.113.9, 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
 
-		$this->assertSame('192.0.2.5', Utilities::getClientIp());
+		$this->assertSame('203.0.113.9', Utilities::getClientIp());
+	}
+
+	public function test_getClientIp_usesTheFirstValidAddressInAList(): void
+	{
+		$this->requestFrom(['HTTP_X_FORWARDED_FOR' => 'unknown, 2001:db8::7 , 198.51.100.4', 'REMOTE_ADDR' => '192.0.2.5']);
+
+		$this->assertSame('2001:db8::7', Utilities::getClientIp());
 	}
 
 	public function test_getClientIp_headersAreUsedInOrder(): void
