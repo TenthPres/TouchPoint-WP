@@ -50,10 +50,40 @@ const { __, sprintf } = typeof globalThis.__ === "function" ?
                 if (!tpvm._actions.hasOwnProperty(actionLC)) {
                     tpvm._actions[actionLC] = [];
                 }
-                tpvm._actions[actionLC].push({
+                let entry = {
                     action: () => object[action + "Action"](),
                     uid: sc + object.id
-                });
+                };
+                tpvm._actions[actionLC].push(entry);
+
+                // If the page has already loaded, handleHash() has already run and missed this action (e.g. objects
+                // built from data fetched asynchronously).  Handle the hash now, but only for this entry, so that
+                // actions that already ran aren't triggered a second time.
+                if (tpvm._eventsTriggered.hasOwnProperty('load')) {
+                    tpvm._utils.handleHashForEntry(actionLC, entry);
+                }
+            }
+        }
+
+        /**
+         * Runs the entry's action if the current URL hash is calling for it.
+         *
+         * @param {string} actionLC Lowercase action name.
+         * @param {{action: function, uid: string}} entry
+         */
+        tpvm._utils.handleHashForEntry = function (actionLC, entry) {
+            if (window.location.hash.substring(1, 4) !== "tp-") {
+                return;
+            }
+
+            let [action, identifier] = window.location.hash.toLowerCase().substring(4).split('-', 2);
+            if (action !== actionLC) {
+                return;
+            }
+
+            if (identifier === entry.uid.toLowerCase() ||
+                (identifier === undefined && tpvm._actions[actionLC].length === 1)) {
+                entry.action();
             }
         }
 
