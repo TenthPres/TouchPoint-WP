@@ -1244,6 +1244,9 @@ abstract class Utilities
 	 * its sender chooses, so the result is only suitable for approximate purposes, like geolocation.  It must not be
 	 * used for authentication or access control.
 	 *
+	 * Lists of addresses (as proxies produce) are searched in order.  The first public address is returned; if there
+	 * are only private or reserved addresses, the first of those is returned instead.
+	 *
 	 * @return ?string The address, or null if there isn't a valid one.
 	 */
 	public static function getClientIp(): ?string
@@ -1258,19 +1261,29 @@ abstract class Utilities
 				'REMOTE_ADDR'
 			];
 
+			// The first valid address that isn't private or reserved is used.  If there isn't one, the first valid
+			// address is used, which still allows matching addresses on a private network.
+			$firstNonPublic = null;
+
 			foreach ($ipHeaderKeys as $k) {
 				if (empty($_SERVER[$k])) {
 					continue;
 				}
-				// Proxy headers may contain a list (client, proxy1, proxy2).  Use the first valid address.
+				// Proxy headers may contain a list (client, proxy1, proxy2).
 				foreach (explode(',', $_SERVER[$k]) as $candidate) {
 					$candidate = trim($candidate);
-					if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+					if ( ! filter_var($candidate, FILTER_VALIDATE_IP)) {
+						continue;
+					}
+					if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
 						self::$_clientIp = $candidate;
 						break 2;
 					}
+					$firstNonPublic ??= $candidate;
 				}
 			}
+
+			self::$_clientIp ??= $firstNonPublic;
 		}
 
 		return self::$_clientIp;
