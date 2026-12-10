@@ -123,6 +123,6 @@ $hasPast    = count($children->past) > 0;
     </details>
 <?php } ?>
 
-im<?php wp_reset_postdata(); // The list items change the current post. ?>
+<?php wp_reset_postdata(); // The list items change the current post. ?>
 
 <?php get_footer();
