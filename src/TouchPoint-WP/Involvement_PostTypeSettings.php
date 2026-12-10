@@ -19,9 +19,13 @@ if ( ! defined('ABSPATH')) {
  * @property-read string   $namePlural
  * @property-read string   $slug
  * @property-read string[] $importDivs
+ * @property-read string[] $importCampuses
  * @property-read bool     $useImages
  * @property-read bool     $useGeo
  * @property-read bool     $hierarchical
+ * @property-read bool     $importMeetings  Whether all of the type's meetings are imported.  This is always false while the
+ *                                        Meeting Calendar is off, whatever was saved.
+ * @property-read string   $meetingGroupingMethod
  * @property-read string   $groupBy
  * @property-read string[] $excludeIf
  * @property-read string[] $leaderTypes
@@ -35,7 +39,7 @@ if ( ! defined('ABSPATH')) {
  */
 class Involvement_PostTypeSettings
 {
-	protected static array $settings;
+	protected static ?array $settings = null;
 
 	// IMPORTANT: when adding new settings, they MUST have a default defined here, since they won't exist in the JSON yet.
 
@@ -43,9 +47,17 @@ class Involvement_PostTypeSettings
 	protected string $namePlural;
 	protected string $slug;
 	protected array $importDivs = [];
+	protected array $importCampuses = [];
 	protected bool $useImages = false;
 	protected bool $useGeo = false;
 	protected bool $hierarchical = false;
+	protected bool $importMeetings = false;
+	/**
+	 * LEGACY-GROUPING: How the previous grouping behavior collects meetings: one of the Meeting::GROUP_ constants.
+	 *
+	 * @deprecated 0.2.1 Only used by the previous grouping behavior.  Remove it when that behavior is retired.
+	 */
+	protected string $meetingGroupingMethod = Meeting::GROUP_NONE;
 	protected string $groupBy = "";
 	protected array $excludeIf = [];
 	protected array $leaderTypes = [];
@@ -63,15 +75,42 @@ class Involvement_PostTypeSettings
 	 */
 	final public static function &instance(): array
 	{
-		if ( ! isset(self::$settings)) {
+		if (self::$settings === null) {
+			// inv_json may be false (and decode to null) when the Involvements feature is not enabled.
 			$json        = json_decode(TouchPointWP::instance()->settings->inv_json);
 			$settingsArr = [];
 
-			foreach ($json as $o) {
+			$calendarEnabled = TouchPointWP::instance()->settings->enable_meeting_cal === 'on';
+
+			foreach ($json ?? [] as $o) {
+				// Importing all of a type's meetings is part of the Meeting Calendar, and the setting for it is only
+				// shown while the calendar is on.  A choice that was saved while the calendar was on is kept, so it
+				// applies again if the calendar is turned back on, but it doesn't apply while the calendar is off.
+				if ( ! $calendarEnabled) {
+					$o->importMeetings = false;
+				}
+
 				$settingsArr[] = new Involvement_PostTypeSettings($o);
 			}
 
-			self::$settings = $settingsArr;
+			if ($calendarEnabled) {
+				$settingsArr[] = Meeting::getTypeSettings();
+			}
+
+			/**
+			 * Adjust Involvement Post Type Settings.  These settings define virtually all attributes of how a set of 
+			 * Involvements is synced to WordPress.
+			 *
+			 * If you're using this filter, you will need to add your function VERY early (init with a low sequence
+			 * number or earlier) because post types are registered early.
+			 *
+			 * @see Involvement_PostTypeSettings
+			 *
+			 * @since 0.0.90 Added
+			 *
+			 * @param Involvement_PostTypeSettings[] $settingsArr An array of the Post Type Settings objects.
+			 */
+			self::$settings = apply_filters("tp_get_involvement_type_settings", $settingsArr);
 		}
 
 		return self::$settings;
@@ -93,6 +132,25 @@ class Involvement_PostTypeSettings
 		}
 	}
 
+	/**
+	 * Get a list of all division IDs that are being imported by all types.
+	 *
+	 * @return int[]
+	 */
+	public static function getAllDivs(): array
+	{
+		$r = [];
+		foreach (self::instance() as $s) {
+			$r = [...$r, ...$s->importDivs];
+		}
+		return array_unique($r);
+	}
+
+	/**
+	 * Get the Post Type for use with WordPress functions
+	 *
+	 * @return string
+	 */
 	public function postTypeWithPrefix(): string
 	{
 		self::instance();
@@ -100,6 +158,11 @@ class Involvement_PostTypeSettings
 		return TouchPointWP::HOOK_PREFIX . $this->postType;
 	}
 
+	/**
+	 * Get the Post Type without the hook prefix.
+	 *
+	 * @return string
+	 */
 	public function postTypeWithoutPrefix(): string
 	{
 		self::instance();
@@ -112,7 +175,7 @@ class Involvement_PostTypeSettings
 	 *
 	 * @param string $what The name of the setting.
 	 *
-	 * @return mixed The value of the setting, or TouchPointWP_Settings::UNDEFINED_PLACEHOLDER if there is no such setting.
+	 * @return mixed The value of the setting, or Settings::UNDEFINED_PLACEHOLDER if there is no such setting.
 	 *
 	 * @api
 	 */
@@ -128,7 +191,7 @@ class Involvement_PostTypeSettings
 			return $this->$what;
 		}
 
-		return TouchPointWP_Settings::UNDEFINED_PLACEHOLDER;
+		return Settings::UNDEFINED_PLACEHOLDER;
 	}
 
 	/**
@@ -178,11 +241,11 @@ class Involvement_PostTypeSettings
 		$prefixLength = strlen(self::POST_TYPE_PREFIX);
 		foreach (self::instance() as $type) {
 			if ($type->postType === $postType ||
-			    $type->__get('postType') === $postType ||
-			    (
-				    substr($type->postType, 0, $prefixLength) === self::POST_TYPE_PREFIX &&
-				    substr($type->postType, $prefixLength) === $postType
-			    )
+				$type->__get('postType') === $postType ||
+				(
+					substr($type->postType, 0, $prefixLength) === self::POST_TYPE_PREFIX &&
+					substr($type->postType, $prefixLength) === $postType
+				)
 			) {
 				return $type;
 			}
@@ -213,7 +276,7 @@ class Involvement_PostTypeSettings
 		// Validate (or forcibly replace) slugs
 		foreach ($new as $type) {
 			$first = true;
-			$lower = preg_replace('/\W+/', '-', strtolower($type->slug));
+			$lower = preg_replace('/[^\w\/]+/', '-', strtolower($type->slug));
 			if ($lower !== $type->slug) { // force slug to be lowercase
 				$type->slug = $lower;
 				TouchPointWP::queueFlushRewriteRules();
@@ -222,10 +285,10 @@ class Involvement_PostTypeSettings
 			while ( // all the conditions in which the post type will need to be regenerated.
 			in_array($type->slug, $postTypesSlugs)
 			) {
-				$name = preg_replace('/\W+/', '-', strtolower($type->namePlural));
+				$name = preg_replace('/[^\w\/]+/', '-', strtolower($type->namePlural));
 				try {
 					$type->slug = $name . ($first ? "" : "-" . bin2hex(random_bytes(1)));
-				} catch (Exception $e) {
+				} catch (Exception) {
 					$type->slug = $name . ($first ? "" : "-" . bin2hex($count++));
 				}
 				$first = false;
@@ -241,7 +304,7 @@ class Involvement_PostTypeSettings
 				$type->postType = null;
 			}
 			if ($type->postType !== null) {
-				$lower = preg_replace('/\W+/', '', strtolower($type->postType));
+				$lower = preg_replace('/[^\w\/]/', '', strtolower($type->postType));
 				if ($lower !== $type->postType) { // force postType to be lowercase
 					$type->postType = $lower;
 					TouchPointWP::queueFlushRewriteRules();
@@ -250,7 +313,8 @@ class Involvement_PostTypeSettings
 			$count = 1;
 			while ( // all the conditions in which the post type will need to be regenerated.
 				$type->postType === null ||
-				in_array($type->postType, $postTypeStrings) ||
+				in_array($type->postType, $postTypeStrings) || // duplicate
+				strlen($type->postType) > 17 ||
 				(
 					$type->postType !== "smallgroup" &&
 					$type->postType !== "course" &&
@@ -260,11 +324,12 @@ class Involvement_PostTypeSettings
 				$slug = preg_replace('/\W+/', '', strtolower($type->slug));
 				try {
 					$type->postType = self::POST_TYPE_PREFIX . $slug . ($first ? "" : "_" . bin2hex(random_bytes(1)));
-				} catch (Exception $e) {
+				} catch (Exception) {
 					$type->postType = self::POST_TYPE_PREFIX . $slug . ($first ? "" : "_" . bin2hex($count++));
 				}
 				$first          = false;
 				$type->postType = preg_replace('/\W+/', '_', $type->postType);
+				$type->postType = substr($type->postType, 0, 17); // enforce limit of 20 chars (17 after tp_ prefix)
 				TouchPointWP::queueFlushRewriteRules();
 			}
 			$postTypeStrings[] = $type->postType;
@@ -295,26 +360,13 @@ class Involvement_PostTypeSettings
 	}
 
 	/**
-	 * @param string|string[]|int[] $memberTypes
-	 *
-	 * @return int[]
-	 */
-	protected static function memberTypesToInts($memberTypes): array
-	{
-		$memberTypes = str_replace('mt', '', $memberTypes);
-
-		/** @noinspection SpellCheckingInspection */
-		return array_map('intval', $memberTypes);
-	}
-
-	/**
 	 * Get the leader member types, as an array of ints
 	 *
 	 * @return int[]
 	 */
 	public function leaderTypeInts(): array
 	{
-		return self::memberTypesToInts($this->leaderTypes);
+		return Utilities::idArrayToIntArray($this->leaderTypes);
 	}
 
 	/**
@@ -328,6 +380,6 @@ class Involvement_PostTypeSettings
 			return null;
 		}
 
-		return self::memberTypesToInts($this->hostTypes);
+		return Utilities::idArrayToIntArray($this->hostTypes);
 	}
 }

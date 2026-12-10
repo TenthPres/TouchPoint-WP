@@ -18,19 +18,11 @@ get_header($postType);
 $description = get_the_archive_description();
 
 if (have_posts()) {
-    global $wp_the_query;
+    global $wp_query;
 
     $tpwp = TouchPointWP::instance();
 
-    $wp_the_query->set('posts_per_page', -1);
-    $wp_the_query->set('nopaging', true);
-    $wp_the_query->set('orderby', 'title');
-    $wp_the_query->set('order', 'ASC');
-
-    $wp_the_query->get_posts();
-    $wp_the_query->rewind_posts();
-
-    TouchPointWP::enqueuePartialsStyle();
+    TouchPointWP::enqueuePartialsStyle("partner-archive");
     ?>
     <header class="archive-header has-text-align-center header-footer-group">
         <div class="archive-header-inner section-inner medium">
@@ -42,18 +34,12 @@ if (have_posts()) {
             <?php } ?>
         </div>
     </header>
-    <div class="partner-list">
-    <?php
 
-    while ($wp_the_query->have_posts()) {
-        $wp_the_query->the_post();
-        $loadedPart = get_template_part('list-item', 'partner-list-item');
-        if ($loadedPart === false) {
-            require TouchPointWP::$dir . "/src/templates/parts/partner-list-item.php";
-        }
-    }
-    ?>
+    <main class="TouchPointWP-main">
+    <div class="partner-list">
+    <?php Partner::doList($wp_query); ?>
     </div>
+    </main>
     <?php
 } else {
     $loadedPart = get_template_part('list-none', 'involvement-list-none');

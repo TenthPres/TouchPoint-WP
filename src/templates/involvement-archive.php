@@ -14,16 +14,6 @@ use tp\TouchPointWP\TouchPointWP;
 $postType = is_archive() ? get_queried_object()->name : false;
 $settings = Involvement::getSettingsForPostType($postType);
 
-if (have_posts()) {
-    $location = TouchPointWP::instance()->geolocate(false);
-
-    if ($location !== false) {
-        // we have a viable location. Use it for sorting by distance.
-        Involvement::setComparisonGeo($location);
-        TouchPointWP::doCacheHeaders(TouchPointWP::CACHE_PRIVATE);
-    }
-}
-
 get_header($postType);
 
 $description = get_the_archive_description();
@@ -31,7 +21,7 @@ $description = get_the_archive_description();
 if (have_posts()) {
     global $wp_query;
 
-    TouchPointWP::enqueuePartialsStyle();
+    TouchPointWP::enqueuePartialsStyle("involvement-archive");
     ?>
     <header class="archive-header has-text-align-center header-footer-group">
         <div class="archive-header-inner section-inner medium">
@@ -46,15 +36,11 @@ if (have_posts()) {
         </div>
     </header>
 
+    <main class="TouchPointWP-main">
+
     <?php
 
-    Involvement::doInvolvementList($wp_query);
-
-    wp_reset_query();
-    $taxQuery = [[]];
-    $wp_query->tax_query->queries = $taxQuery;
-    $wp_query->query_vars['tax_query'] = $taxQuery;
-    $wp_query->is_tax = false;  // prevents templates from thinking this is a taxonomy archive
+    Involvement::doArchiveList($wp_query);
 } else {
     $loadedPart = get_template_part('list-none', 'involvement-list-none');
     if ($loadedPart === false) {
@@ -62,4 +48,7 @@ if (have_posts()) {
     }
 }
 
+?>
+    </main><!-- .TouchPointWP-main -->
+<?php
 get_footer();
