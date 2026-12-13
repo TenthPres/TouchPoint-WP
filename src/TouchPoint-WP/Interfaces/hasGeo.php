@@ -26,14 +26,15 @@ interface hasGeo
 	public function hasGeo(): bool;
 
 	/**
-	 * Returns a standardized stdObject, or null if not viable.
-	 * Return object properties are lat, lng, human, and type.
+	 * Returns a Geo object, or null if not viable.
 	 *
 	 * @param string $type 'loc' for navigator location, or 'ip' for ip address location
+     *
+     * @see Geo
 	 *
-	 * @return object|null
+	 * @return ?Geo
 	 */
-	public function asGeoIFace(string $type = "unknown"): ?Geo;
+	public function getGeo(string $type = "unknown"): ?Geo;
 
 	/**
 	 * Get the name of the location.

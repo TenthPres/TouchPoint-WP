@@ -1137,13 +1137,12 @@ class TouchPointWP
 	 */
 	public static function requireScript(?string $name = null): void
 	{
-		$filename = strtolower($name);
+		$name = strtolower($name);
+
 		/**
 		 * Filter to determine if a given script (which comes with TouchPoint-WP) should be included.
-		 *
-		 * @params bool $include Whether to include the script.
 		 */
-		if ( !apply_filters("tp_include_script_$filename", true)) {
+		if ( !apply_filters("tp_include_script_$name")) {
 			return;
 		}
 
@@ -1171,16 +1170,12 @@ class TouchPointWP
 	 */
 	public static function requireStyle(?string $name = null): void
 	{
-		$filename = strtolower($name);
-
-		$includeStyle = true;
+		$name = strtolower($name);
 
 		/**
 		 * Filter to determine if a given stylesheet (which comes with TouchPoint-WP) should be included.
-		 *
-		 * @params bool $include Whether to include the stylesheet.
 		 */
-		if ( ! apply_filters("tp_include_style_$filename", $includeStyle)) {
+        if ( ! apply_filters("tp_include_style_$name")) {
 			return;
 		}
 
@@ -1259,7 +1254,7 @@ class TouchPointWP
 		$return = Location::getLocationForIP($ip);
 
 		if ($return !== null && $return->lat !== null && $return->lng !== null) {
-			return $return->asGeoIFace('loc');
+			return $return->getGeo('loc');
 		}
 
 		try {
@@ -1328,13 +1323,13 @@ class TouchPointWP
 
 		$r = Location::getLocationForLatLng($lat, $lng);
 		if ($r !== null) {
-			return $r->asGeoIFace('loc');
+			return $r->getGeo('loc');
 		}
 
 		if ($includeIpLoc) {
 			$r = Location::getLocationForIP();
 			if ($r !== null) {
-				return $r->asGeoIFace('ip');
+				return $r->getGeo('ip');
 			}
 		}
 

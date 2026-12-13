@@ -96,7 +96,7 @@ trait jsInstantiation
 		$item['post_id'] = $this->post_id();
 
 		if (method_exists($this, 'asGeoIFace')) {
-			$item['geo'] = $this->asGeoIFace('known');
+			$item['geo'] = $this->getGeo('known');
 		}
 
 		return (object)$item;

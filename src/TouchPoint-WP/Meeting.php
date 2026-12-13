@@ -1206,7 +1206,7 @@ class Meeting extends InvolvementOrMeeting implements api, module
 	/**
 	 * @inheritDoc
 	 */
-	public function asGeoIFace(string $type = "unknown"): ?Geo
+	public function getGeo(string $type = "unknown"): ?Geo
 	{
 		// In case location on meeting doesn't match location on 
 		if (!$this->hasGeo()) {
@@ -1214,7 +1214,7 @@ class Meeting extends InvolvementOrMeeting implements api, module
 		}
 
 		try {
-			return $this->involvement()->asGeoIFace($type);
+			return $this->involvement()->getGeo($type);
 		} catch (TouchPointWP_Exception) {
 			return null;
 		}

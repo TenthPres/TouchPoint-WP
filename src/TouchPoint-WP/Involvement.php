@@ -2784,7 +2784,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 		       is_numeric($this->geo->lat) && is_numeric($this->geo->lng);
 	}
 
-	public function asGeoIFace(string $type = "unknown"): ?Geo
+	public function getGeo(string $type = "unknown"): ?Geo
 	{
 		if ($this->hasGeo()) {
 			return new Geo(
@@ -2846,7 +2846,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 			}
 
 			// Meeting Grouping: which involvements are structure owners, and whether to include hidden children.
-			$qOpts = [...$qOpts, ...self::groupingQueryParameters()];
+			$qOpts = array_merge($qOpts, self::groupingQueryParameters());
 
 			$response = TouchPointWP::instance()->api->pyGet("Invs", $qOpts, 180, $verbose);
 
