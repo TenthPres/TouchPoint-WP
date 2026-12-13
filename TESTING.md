@@ -349,7 +349,8 @@ A third job, "Measure Code Coverage", measures the unit tests and the WordPress 
 
 Two more jobs cover the plugin's API, which the unit tests don't (see `tests/README.md`):
 
-- "Check API Surface" compares the code to `tests/api-surface.json`, on PHP 8.4.  It only runs for pushes to `master` and
+- "Check API Surface" compares the code to `tests/api-surface.json`, on PHP 8.4, and fails only on breaking changes
+  (removals or changes); additions are listed but don't fail it.  It only runs for pushes to `master` and
   pull requests into `master`, since a long-running branch such as `next` accumulates API changes until the snapshot is
   regenerated at the merge.
 - "Report API Changes" runs on every pull request and writes the API changes it makes, relative to the base branch, to the
