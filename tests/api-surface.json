@@ -36,25 +36,26 @@
             "kind": "class",
             "abstract": false,
             "final": false,
-            "parent": null,
+            "parent": "tp\\TouchPointWP\\InvolvementOrMeeting",
             "interfaces": [
-                "tp\\TouchPointWP\\api",
-                "tp\\TouchPointWP\\geo",
-                "tp\\TouchPointWP\\module",
-                "tp\\TouchPointWP\\updatesViaCron"
+                "JsonSerializable",
+                "tp\\TouchPointWP\\Interfaces\\actionButtons",
+                "tp\\TouchPointWP\\Interfaces\\api",
+                "tp\\TouchPointWP\\Interfaces\\hasGeo",
+                "tp\\TouchPointWP\\Interfaces\\hierarchical",
+                "tp\\TouchPointWP\\Interfaces\\listsPosts",
+                "tp\\TouchPointWP\\Interfaces\\module",
+                "tp\\TouchPointWP\\Interfaces\\scheduled",
+                "tp\\TouchPointWP\\Interfaces\\storedAsPost",
+                "tp\\TouchPointWP\\Interfaces\\updatesViaCron"
             ],
             "traits": [
                 "tp\\TouchPointWP\\jsInstantiation",
-                "tp\\TouchPointWP\\jsonLd"
+                "tp\\TouchPointWP\\jsonLd",
+                "tp\\TouchPointWP\\meeting_GroupingWriter"
             ],
             "constants": [],
             "properties": {
-                "geo": {
-                    "visibility": "public",
-                    "static": false,
-                    "type": "?object",
-                    "default": null
-                },
                 "invType": {
                     "visibility": "public",
                     "static": false,
@@ -66,41 +67,9 @@
                     "static": false,
                     "type": "string",
                     "default": null
-                },
-                "post_id": {
-                    "visibility": "public",
-                    "static": false,
-                    "type": "int",
-                    "default": null
                 }
             },
             "methods": {
-                "doInvolvementList": {
-                    "visibility": "public",
-                    "static": true,
-                    "abstract": false,
-                    "final": false,
-                    "returnType": "void",
-                    "returnsRef": false,
-                    "parameters": [
-                        {
-                            "name": "q",
-                            "type": "WP_Query",
-                            "optional": false,
-                            "default": null,
-                            "byRef": false,
-                            "variadic": false
-                        },
-                        {
-                            "name": "params",
-                            "type": null,
-                            "optional": true,
-                            "default": [],
-                            "byRef": false,
-                            "variadic": false
-                        }
-                    ]
-                },
                 "filterShortcode": {
                     "visibility": "public",
                     "static": true,
@@ -124,7 +93,7 @@
                     "static": true,
                     "abstract": false,
                     "final": false,
-                    "returnType": "tp\\TouchPointWP\\Involvement",
+                    "returnType": "?tp\\TouchPointWP\\Involvement",
                     "returnsRef": false,
                     "parameters": [
                         {
@@ -142,7 +111,7 @@
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "string",
+                    "returnType": "tp\\TouchPointWP\\Utilities\\StringableArray",
                     "returnsRef": false,
                     "parameters": [
                         {
@@ -158,6 +127,30 @@
                             "type": "string",
                             "optional": true,
                             "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "withTouchPointLink",
+                            "type": "bool",
+                            "optional": true,
+                            "default": true,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "absoluteLinks",
+                            "type": "bool",
+                            "optional": true,
+                            "default": false,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "includeRegister",
+                            "type": "bool",
+                            "optional": true,
+                            "default": true,
                             "byRef": false,
                             "variadic": false
                         }
@@ -221,12 +214,12 @@
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "array",
+                    "returnType": "tp\\TouchPointWP\\Utilities\\NotableAttributes",
                     "returnsRef": false,
                     "parameters": [
                         {
                             "name": "exclude",
-                            "type": "array",
+                            "type": "tp\\TouchPointWP\\Utilities\\StringableArray|array",
                             "optional": true,
                             "default": [],
                             "byRef": false,
@@ -262,7 +255,7 @@
                     "parameters": [
                         {
                             "name": "a",
-                            "type": "WP_Post",
+                            "type": "WP_Post|tp\\TouchPointWP\\Involvement",
                             "optional": false,
                             "default": null,
                             "byRef": false,
@@ -270,7 +263,7 @@
                         },
                         {
                             "name": "b",
-                            "type": "WP_Post",
+                            "type": "WP_Post|tp\\TouchPointWP\\Involvement",
                             "optional": false,
                             "default": null,
                             "byRef": false,
@@ -344,13 +337,16 @@
             "kind": "class",
             "abstract": false,
             "final": false,
-            "parent": null,
+            "parent": "tp\\TouchPointWP\\PostTypeCapable",
             "interfaces": [
                 "JsonSerializable",
-                "tp\\TouchPointWP\\api",
-                "tp\\TouchPointWP\\geo",
-                "tp\\TouchPointWP\\module",
-                "tp\\TouchPointWP\\updatesViaCron"
+                "tp\\TouchPointWP\\Interfaces\\actionButtons",
+                "tp\\TouchPointWP\\Interfaces\\api",
+                "tp\\TouchPointWP\\Interfaces\\hasGeo",
+                "tp\\TouchPointWP\\Interfaces\\listsPosts",
+                "tp\\TouchPointWP\\Interfaces\\module",
+                "tp\\TouchPointWP\\Interfaces\\storedAsPost",
+                "tp\\TouchPointWP\\Interfaces\\updatesViaCron"
             ],
             "traits": [
                 "tp\\TouchPointWP\\extraValues",
@@ -374,12 +370,6 @@
                     "visibility": "public",
                     "static": false,
                     "type": "string",
-                    "default": null
-                },
-                "post_id": {
-                    "visibility": "public",
-                    "static": false,
-                    "type": "int",
                     "default": null
                 }
             },
@@ -434,7 +424,7 @@
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "string",
+                    "returnType": "tp\\TouchPointWP\\Utilities\\StringableArray",
                     "returnsRef": false,
                     "parameters": [
                         {
@@ -450,6 +440,22 @@
                             "type": "string",
                             "optional": true,
                             "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "withTouchPointLink",
+                            "type": "bool",
+                            "optional": true,
+                            "default": true,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "absoluteLinks",
+                            "type": "bool",
+                            "optional": true,
+                            "default": false,
                             "byRef": false,
                             "variadic": false
                         }
@@ -495,9 +501,18 @@
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "array",
+                    "returnType": "tp\\TouchPointWP\\Utilities\\NotableAttributes",
                     "returnsRef": false,
-                    "parameters": []
+                    "parameters": [
+                        {
+                            "name": "exclude",
+                            "type": "tp\\TouchPointWP\\Utilities\\StringableArray|array",
+                            "optional": true,
+                            "default": [],
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
                 }
             }
         },
@@ -509,9 +524,10 @@
             "parent": "WP_User",
             "interfaces": [
                 "JsonSerializable",
-                "tp\\TouchPointWP\\api",
-                "tp\\TouchPointWP\\module",
-                "tp\\TouchPointWP\\updatesViaCron"
+                "tp\\TouchPointWP\\Interfaces\\actionButtons",
+                "tp\\TouchPointWP\\Interfaces\\api",
+                "tp\\TouchPointWP\\Interfaces\\module",
+                "tp\\TouchPointWP\\Interfaces\\updatesViaCron"
             ],
             "traits": [
                 "tp\\TouchPointWP\\extraValues",
@@ -541,7 +557,7 @@
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "string",
+                    "returnType": "tp\\TouchPointWP\\Utilities\\StringableArray",
                     "returnsRef": false,
                     "parameters": [
                         {
@@ -557,6 +573,22 @@
                             "type": "string",
                             "optional": true,
                             "default": "",
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "withTouchPointLink",
+                            "type": "bool",
+                            "optional": true,
+                            "default": true,
+                            "byRef": false,
+                            "variadic": false
+                        },
+                        {
+                            "name": "absoluteLinks",
+                            "type": "bool",
+                            "optional": true,
+                            "default": false,
                             "byRef": false,
                             "variadic": false
                         }
@@ -579,15 +611,31 @@
                             "variadic": false
                         }
                     ]
-                },
-                "getProfileUrl": {
+                }
+            }
+        },
+        "tp\\TouchPointWP\\Settings": {
+            "api": false,
+            "constants": [],
+            "properties": [],
+            "methods": {
+                "__get": {
                     "visibility": "public",
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": "?string",
+                    "returnType": null,
                     "returnsRef": false,
-                    "parameters": []
+                    "parameters": [
+                        {
+                            "name": "what",
+                            "type": "string",
+                            "optional": false,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
                 }
             }
         },
@@ -647,7 +695,7 @@
                 "settings": {
                     "visibility": "public",
                     "static": false,
-                    "type": "?tp\\TouchPointWP\\TouchPointWP_Settings",
+                    "type": "?tp\\TouchPointWP\\Settings",
                     "default": null
                 }
             },
@@ -675,16 +723,25 @@
                     "static": true,
                     "abstract": false,
                     "final": false,
-                    "returnType": null,
+                    "returnType": "void",
                     "returnsRef": false,
-                    "parameters": []
+                    "parameters": [
+                        {
+                            "name": "context",
+                            "type": "?string",
+                            "optional": true,
+                            "default": null,
+                            "byRef": false,
+                            "variadic": false
+                        }
+                    ]
                 },
                 "geolocate": {
                     "visibility": "public",
                     "static": false,
                     "abstract": false,
                     "final": false,
-                    "returnType": null,
+                    "returnType": "tp\\TouchPointWP\\Geo|false",
                     "returnsRef": false,
                     "parameters": [
                         {
@@ -740,31 +797,6 @@
             "properties": [],
             "methods": []
         },
-        "tp\\TouchPointWP\\TouchPointWP_Settings": {
-            "api": false,
-            "constants": [],
-            "properties": [],
-            "methods": {
-                "__get": {
-                    "visibility": "public",
-                    "static": false,
-                    "abstract": false,
-                    "final": false,
-                    "returnType": null,
-                    "returnsRef": false,
-                    "parameters": [
-                        {
-                            "name": "what",
-                            "type": "string",
-                            "optional": false,
-                            "default": null,
-                            "byRef": false,
-                            "variadic": false
-                        }
-                    ]
-                }
-            }
-        },
         "tp\\TouchPointWP\\extraValues": {
             "api": true,
             "kind": "trait",
@@ -789,18 +821,30 @@
         }
     },
     "hooks": [
-        "apply_filters:TouchPointWP_settings_fields",
+        "apply_filters:tp_adjust_date_string",
+        "apply_filters:tp_adjust_date_string_short",
+        "apply_filters:tp_adjust_time_range_string",
         "apply_filters:tp_adjust_time_string",
+        "apply_filters:tp_admin_area_redirect",
         "apply_filters:tp_allow_contact",
         "apply_filters:tp_app_events_content",
         "apply_filters:tp_app_events_css_url",
         "apply_filters:tp_auto_redirect_login",
+        "apply_filters:tp_custom_color_function",
+        "apply_filters:tp_custom_color_set",
+        "apply_filters:tp_get_involvement_type_settings",
         "apply_filters:tp_include_actions_style",
-        "apply_filters:tp_include_script_strtolower($name)",
-        "apply_filters:tp_include_style_strtolower($name)",
+        "apply_filters:tp_include_partials_style",
+        "apply_filters:tp_include_script_$name",
+        "apply_filters:tp_include_style_$name",
+        "apply_filters:tp_inherit_thumbnail",
         "apply_filters:tp_inv_allow_contact",
         "apply_filters:tp_involvement_actions",
         "apply_filters:tp_involvement_attributes",
+        "apply_filters:tp_meeting_actions",
+        "apply_filters:tp_meeting_attributes",
+        "apply_filters:tp_meeting_cluster_gap",
+        "apply_filters:tp_meeting_edition_gap",
         "apply_filters:tp_menu_settings",
         "apply_filters:tp_partner_actions",
         "apply_filters:tp_partner_attributes",
@@ -809,18 +853,27 @@
         "apply_filters:tp_post_standardize_html",
         "apply_filters:tp_pre_standardize_html",
         "apply_filters:tp_prevent_admin_bar",
+        "apply_filters:tp_redirect_after_login",
+        "apply_filters:tp_rpt_figure_class",
+        "apply_filters:tp_settings_fields",
+        "apply_filters:tp_standardize_allowed_protocols",
         "apply_filters:tp_standardize_allowed_tags",
         "apply_filters:tp_standardize_h_tags_max_h",
         "apply_filters:tp_standardize_html",
+        "apply_filters:tp_standardize_strip_content_tags",
+        "apply_filters:tp_stats_endpoint",
+        "apply_filters:tp_title_within_parent",
         "apply_filters:tp_use_css",
         "apply_filters:tp_use_default_templates",
-        "apply_filters:tp_use_person_link"
+        "do_action:tp_init"
     ],
     "templates": [
         "admin/invKoForm.php",
         "admin/locationsKoForm.php",
+        "admin/mtgGroupingKoForm.php",
         "involvement-archive.php",
         "involvement-single.php",
+        "meeting-archive.php",
         "partner-archive.php",
         "partner-single.php",
         "parts/involvement-list-item.php",
