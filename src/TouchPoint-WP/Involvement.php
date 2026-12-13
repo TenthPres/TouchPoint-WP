@@ -16,6 +16,7 @@ if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 	require_once "Interfaces/listsPosts.php";
 	require_once "Interfaces/updatesViaCron.php";
 	require_once "Utilities.php";
+	require_once "Utilities/Colors.php";
 	require_once "Involvement_PostTypeSettings.php";
 	require_once "MeetingArray.php";
 	require_once "Meeting_GroupingPlanner.php";
@@ -32,6 +33,7 @@ use tp\TouchPointWP\Interfaces\api;
 use tp\TouchPointWP\Interfaces\listsPosts;
 use tp\TouchPointWP\Interfaces\module;
 use tp\TouchPointWP\Interfaces\updatesViaCron;
+use tp\TouchPointWP\Utilities\Colors;
 use tp\TouchPointWP\Utilities\DateFormats;
 use tp\TouchPointWP\Utilities\DateTimeExtended;
 use tp\TouchPointWP\Utilities\Http;
@@ -284,7 +286,7 @@ class Involvement extends InvolvementOrMeeting implements api, updatesViaCron, m
 			}
 
 			// Color!
-			$this->color = Utilities::getColorFor("default", "involvement");
+			$this->color = Colors::getColorFor("default", "involvement");
 		}
 
 		$this->registerConstruction();

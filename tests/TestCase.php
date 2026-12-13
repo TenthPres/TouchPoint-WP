@@ -9,6 +9,7 @@ namespace tp\TouchPointWP\Tests;
 
 use tp\TouchPointWP\Meeting_GroupingSettings;
 use tp\TouchPointWP\Tests\Support\ReflectionHelpers;
+use tp\TouchPointWP\Utilities\Colors;
 use tp\TouchPointWP\Utilities;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase as PolyfillsTestCase;
 
@@ -84,7 +85,7 @@ abstract class TestCase extends PolyfillsTestCase
         }
 
         // The colors handed out so far, which depend on the order items were first seen in.
-        self::setStatic(Utilities::class, 'colorAssignments', []);
+        self::setStatic(Colors::class, 'colorAssignments', []);
     }
 
     /**

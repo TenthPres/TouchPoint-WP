@@ -15,6 +15,7 @@ if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 	require_once "jsInstantiation.php";
 	require_once "Interfaces/updatesViaCron.php";
 	require_once "Utilities.php";
+	require_once "Utilities/Colors.php";
 }
 
 use Exception;
@@ -25,6 +26,7 @@ use tp\TouchPointWP\Interfaces\listsPosts;
 use tp\TouchPointWP\Interfaces\hasGeo;
 use tp\TouchPointWP\Interfaces\module;
 use tp\TouchPointWP\Interfaces\updatesViaCron;
+use tp\TouchPointWP\Utilities\Colors;
 use tp\TouchPointWP\Utilities\NotableAttributes;
 use tp\TouchPointWP\Utilities\StringableArray;
 use WP_Error;
@@ -216,7 +218,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 		// Color!
 		if (count($this->category) > 0) {
 			$c           = $this->category[0];
-			$this->color = Utilities::getColorFor($c->slug, $c->taxonomy);
+			$this->color = Colors::getColorFor($c->slug, $c->taxonomy);
 		}
 
 		$this->registerConstruction();
