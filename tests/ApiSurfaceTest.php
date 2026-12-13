@@ -5,64 +5,54 @@ namespace tp\TouchPointWP\Tests;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Fails when the plugin's public API changes, so changes are deliberate (and versioned/documented) rather than
- * accidental.  See tests/README.md.
+ * Fails when the plugin's public API changes in a way that could break a theme or other code that uses it (something
+ * removed or changed), so those changes are deliberate (and versioned/documented) rather than accidental.  Additions
+ * never fail; they're reported, and recorded when the snapshot is next regenerated.  See tests/README.md.
  */
 class ApiSurfaceTest extends TestCase
 {
     private const HINT = "\nIf this change is intentional, update docs, then run `composer update-api-snapshot` and commit the result.";
 
-    private static array $expected;
-    private static array $actual;
+    private static array $result;
 
     public static function setUpBeforeClass(): void
     {
-        self::$expected = self::loadSnapshot();
-        self::$actual   = json_decode(ApiSurface::encode(ApiSurface::build()), true, 512, JSON_THROW_ON_ERROR);
-    }
+        $expected = json_decode(file_get_contents(ApiSurface::SNAPSHOT_PATH), true, 512, JSON_THROW_ON_ERROR);
+        $actual   = json_decode(ApiSurface::encode(ApiSurface::build()), true, 512, JSON_THROW_ON_ERROR);
 
-    private static function loadSnapshot(): array
-    {
-        return json_decode(file_get_contents(ApiSurface::SNAPSHOT_PATH), true, 512, JSON_THROW_ON_ERROR);
-    }
-
-    public function testNoClassesRemovedOrAdded(): void
-    {
-        $exp = array_keys(self::$expected['classes']);
-        $act = array_keys(self::$actual['classes']);
-        $this->assertSame([], array_values(array_diff($exp, $act)), 'Classes/interfaces/traits were removed or renamed.' . self::HINT);
-        $this->assertSame([], array_values(array_diff($act, $exp)), 'Classes/interfaces/traits were added.' . self::HINT);
+        self::$result = ApiDiff::compare($expected, $actual);
     }
 
     /**
-     * @dataProvider classProvider
+     * Describes a list of changes, one per line.
+     *
+     * @param array<int, array{what: string, detail: string}> $changes
      */
-    public function testClassSurfaceUnchanged(string $class): void
+    private static function describe(array $changes): string
     {
-        $this->assertArrayHasKey($class, self::$actual['classes'], "$class no longer exists." . self::HINT);
-        $this->assertEquals(
-            self::$expected['classes'][$class],
-            self::$actual['classes'][$class],
-            "Public API of $class changed." . self::HINT
+        return implode("\n", array_map(function ($c) {
+            return "  {$c['what']} - {$c['detail']}";
+        }, $changes));
+    }
+
+    public function testNoBreakingChanges(): void
+    {
+        $this->assertSame(
+            [],
+            self::$result['breaking'],
+            "The plugin's API has breaking changes (removed or changed):\n" . self::describe(self::$result['breaking']) . "\n" . self::HINT
         );
     }
 
-    public static function classProvider(): array
+    /**
+     * Additions never fail, but are listed, so it's clear when the snapshot is behind.
+     */
+    public function testAdditionsAreReported(): void
     {
-        $out = [];
-        foreach (array_keys(self::loadSnapshot()['classes']) as $class) {
-            $out[$class] = [$class];
+        if (self::$result['additive']) {
+            fwrite(STDERR, "\nAPI additions not yet in the snapshot (not a failure; run `composer update-api-snapshot` to record them):\n"
+                . self::describe(self::$result['additive']) . "\n");
         }
-        return $out;
-    }
-
-    public function testHooksUnchanged(): void
-    {
-        $this->assertSame(self::$expected['hooks'], self::$actual['hooks'], 'Filters/actions provided by the plugin changed.' . self::HINT);
-    }
-
-    public function testOverridableTemplatesUnchanged(): void
-    {
-        $this->assertSame(self::$expected['templates'], self::$actual['templates'], 'Overridable template files changed.' . self::HINT);
+        $this->addToAssertionCount(1);
     }
 }

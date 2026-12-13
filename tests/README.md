@@ -1,6 +1,8 @@
 # API surface tests
 
-These tests fail when the plugin's public API changes, so that changes are deliberate rather than accidental.
+These tests fail when the plugin's public API changes in a way that could break code that uses it (something removed or
+changed), so that those changes are deliberate rather than accidental. Additions (new classes, members, hooks, templates,
+interfaces, or optional parameters) never fail; they're reported, and recorded the next time the snapshot is regenerated.
 
 ## What counts as public API
 
@@ -51,7 +53,8 @@ composer install
 composer test
 ```
 
-On failure, PHPUnit shows a diff of the snapshot against the current code, per class.
+On failure, PHPUnit lists each breaking change. Additions the snapshot doesn't have yet are listed too, without failing.
+Lists are compared by name, not position, so order never matters.
 
 ## When a change is intentional
 
@@ -73,10 +76,10 @@ On failure, PHPUnit shows a diff of the snapshot against the current code, per c
 
 ## Seeing what changed
 
-`composer api-diff` compares the API in the working tree against the snapshot at a git ref (default `origin/master`), and sorts the differences into **breaking** (removed or changed signatures, removed hooks or templates, removed tags) and **additive** (new members, hooks, or templates; new optional parameters). Like the tests, it sees only tagged classes and members, but it always includes hooks and templates, which are tracked without tagging.
+`composer api-diff` compares the API in the working tree against the snapshot at a git ref (default `origin/master`), and sorts the differences into **breaking** (removed or changed signatures, removed hooks or templates, removed tags) and **additive** (new members, hooks, or templates; new optional parameters; a parameter that accepts more types; a class that gains a parent). Like the tests, it sees only tagged classes and members, but it always includes hooks and templates, which are tracked without tagging.
 
 ```
 composer api-diff -- <ref> [--json] [--fail-on-breaking]
 ```
 
-It is a report, not a test: on a long-running branch like `next`, it is the list of API changes to review before merging to `master`.
+The API surface test uses the same comparison (`tests/ApiDiff.php`), failing only on breaking changes. `composer api-diff` is a report: on a long-running branch like `next`, it is the list of API changes to review before merging to `master`.

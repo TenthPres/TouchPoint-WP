@@ -209,7 +209,8 @@ jobs:
           name: coverage-report
           path: coverage.xml
 
-  # Fails if the code no longer matches tests/api-surface.json.  Only enforced where the snapshot is meant to be current:
+  # Fails if the code has breaking API changes (removals or changes) relative to tests/api-surface.json; additions don't
+  # fail it.  Only enforced where the snapshot is meant to be current:
   # pushes to master, and pull requests into master.  Long-running branches such as `next` accumulate API changes until
   # the snapshot is regenerated at the merge into master, so they're covered by the api-diff report below instead.
   # (One PHP version, because reflection output can differ slightly between versions.)
