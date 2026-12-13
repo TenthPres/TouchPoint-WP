@@ -17,6 +17,9 @@ Something is API when its docblock contains an `@api` tag. `tests/api-surface.js
 - **Constants, properties, and methods** tagged `@api`, each individually: visibility, static/abstract/final, parameter
   names, types, defaults, by-reference/variadic, and return types. A class whose members are tagged but which is not
   itself tagged is tracked for those members only.
+  A member counts whether the class declares it or inherits it, since callers don't care which class declares what they
+  use, so moving a tagged member into a parent class isn't a change.  An override or implementation of a tagged member
+  is also API, without repeating the tag.  A change to a tagged member in a parent class shows up under each subclass.
 - **Hooks**: the filters and actions the plugin provides: `apply_filters` / `do_action` calls whose name starts with the
   plugin's prefix (`tp_`) or its token (`TouchPointWP_`), whether written as a literal (`'tp_use_css'`) or built from the
   `HOOK_PREFIX`, `SETTINGS_PREFIX`, or `TOKEN` constants. Hooks are recorded by their resolved name, so switching
