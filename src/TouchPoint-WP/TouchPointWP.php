@@ -1139,10 +1139,17 @@ class TouchPointWP
 	{
 		$name = strtolower($name);
 
+		$includeScript = true;
+
 		/**
-		 * Filter to determine if a given script (which comes with TouchPoint-WP) should be included.
+		 * Filter to determine if a given script (which comes with TouchPoint-WP) should be included.  The dynamic
+		 * portion of the hook name is the script's name, in lowercase.
+		 *
+		 * @param bool $includeScript Whether to include the script.  Default true = include.
+		 *
+		 * @noinspection PhpConditionAlreadyCheckedInspection
 		 */
-		if ( !apply_filters("tp_include_script_$name")) {
+		if ( ! apply_filters("tp_include_script_$name", $includeScript)) {
 			return;
 		}
 
@@ -1172,10 +1179,17 @@ class TouchPointWP
 	{
 		$name = strtolower($name);
 
+		$includeStyle = true;
+
 		/**
-		 * Filter to determine if a given stylesheet (which comes with TouchPoint-WP) should be included.
+		 * Filter to determine if a given stylesheet (which comes with TouchPoint-WP) should be included.  The dynamic
+		 * portion of the hook name is the stylesheet's name, in lowercase.
+		 *
+		 * @param bool $includeStyle Whether to include the stylesheet.  Default true = include.
+		 *
+		 * @noinspection PhpConditionAlreadyCheckedInspection
 		 */
-        if ( ! apply_filters("tp_include_style_$name")) {
+		if ( ! apply_filters("tp_include_style_$name", $includeStyle)) {
 			return;
 		}
 
