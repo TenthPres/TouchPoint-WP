@@ -151,6 +151,50 @@ class ColorsFilters_Test extends TestCase
     }
 
     /**
+     * Test that a color set filter that returns something other than an array is ignored.
+     *
+     * @dataProvider notAnArray
+     *
+     * @param mixed $returned
+     */
+    public function test_non_array_custom_color_set_uses_default_algorithm($returned): void
+    {
+        add_filter('tp_custom_color_set', function($array, $setName) use ($returned) {
+            return $returned;
+        }, 10, 2);
+
+        $color = Colors::getColorFor('Item1', 'TestSet');
+
+        $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $color);
+
+        remove_all_filters('tp_custom_color_set');
+    }
+
+    public static function notAnArray(): array
+    {
+        return [
+            'null'   => [null],
+            'false'  => [false],
+            'string' => ['#FF0000'],
+        ];
+    }
+
+    /**
+     * Test that a custom color set whose keys aren't 0, 1, 2... still assigns colors in order.
+     */
+    public function test_custom_color_set_with_non_sequential_keys(): void
+    {
+        add_filter('tp_custom_color_set', function($array, $setName) {
+            return ['red' => '#FF0000', 'green' => '#00FF00'];
+        }, 10, 2);
+
+        $this->assertSame('#FF0000', Colors::getColorFor('A', 'TestSet'));
+        $this->assertSame('#00FF00', Colors::getColorFor('B', 'TestSet'));
+
+        remove_all_filters('tp_custom_color_set');
+    }
+
+    /**
      * Test that custom color function takes precedence over custom color set.
      */
     public function test_custom_color_function_takes_precedence_over_color_set(): void

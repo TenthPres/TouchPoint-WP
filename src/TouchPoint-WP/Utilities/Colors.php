@@ -68,6 +68,9 @@ abstract class Colors
 		 */
 		$colorSet = apply_filters('tp_custom_color_set', $array, $setName);
 
+		// A callback that returns something other than an array (such as null) is treated as providing no colors.
+		$colorSet = is_array($colorSet) ? array_values($colorSet) : [];
+
 		if (count($colorSet) > 0) {
 			return $colorSet[$idx % count($colorSet)];
 		}
