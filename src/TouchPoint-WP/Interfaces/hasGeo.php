@@ -29,8 +29,8 @@ interface hasGeo
 	 * Returns a Geo object, or null if not viable.
 	 *
 	 * @param string $type 'loc' for navigator location, or 'ip' for ip address location
-     *
-     * @see Geo
+	 *
+	 * @see Geo
 	 *
 	 * @return ?Geo
 	 */

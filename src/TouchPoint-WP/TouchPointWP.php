@@ -1133,9 +1133,9 @@ class TouchPointWP
 	/**
 	 * Enqueue TouchPoint Scripts.  Also, always adds Base if it hasn't been added yet.
 	 *
-	 * @param ?string $name
+	 * @param string $name The name of the script, as registered (without the plugin's prefix).
 	 */
-	public static function requireScript(?string $name = null): void
+	public static function requireScript(string $name): void
 	{
 		$name = strtolower($name);
 
@@ -1173,9 +1173,9 @@ class TouchPointWP
 	/**
 	 * Enqueue TouchPoint Styles.
 	 *
-	 * @param ?string $name
+	 * @param string $name The name of the stylesheet, as registered (without the plugin's prefix).
 	 */
-	public static function requireStyle(?string $name = null): void
+	public static function requireStyle(string $name): void
 	{
 		$name = strtolower($name);
 
