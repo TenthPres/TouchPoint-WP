@@ -4,8 +4,8 @@
  *
  * The "public API" is what a theme, another plugin, or a site's custom code is meant to depend on:
  *  - classes, interfaces, and traits in src/TouchPoint-WP that are tagged `@api` in their docblock, and the constants,
- *    properties, and methods within them that are tagged `@api` (including signatures and types).  Members that are
- *    merely public or protected, but not tagged, are internal and are not tracked,
+ *    properties, and methods within them that are tagged `@api` (including signatures and types), whether declared in the
+ *    class or inherited.  Members that are merely public or protected, but not tagged, are internal and are not tracked,
  *  - the names of WordPress filters and actions the plugin provides (apply_filters / do_action), and
  *  - the template files that themes may override.
  */
@@ -70,6 +70,39 @@ class ApiSurface
         return is_string($doc) && preg_match('/^[\s\/*]*@api\b/m', $doc) === 1;
     }
 
+    /**
+     * Whether a class member is API.  Members a class inherits count, since a caller doesn't care which class declares
+     * what it calls.  A member is API if its own docblock is tagged `@api`, or if it overrides or implements a member that
+     * is, so an override doesn't have to repeat the tag.
+     *
+     * @param ReflectionClass   $rc   The class being described.
+     * @param string            $kind 'constant', 'property', or 'method'.
+     * @param string            $name The member's name.
+     * @param string|false|null $doc  The member's own docblock, as returned by Reflection*::getDocComment().
+     *
+     * @return bool
+     */
+    private static function isApiMember(ReflectionClass $rc, string $kind, string $name, $doc): bool
+    {
+        if (self::isApi($doc)) {
+            return true;
+        }
+        $ancestors = array_merge(array_values(class_parents($rc->getName()) ?: []), array_values(class_implements($rc->getName()) ?: []));
+        foreach ($ancestors as $ancestor) {
+            $arc = new ReflectionClass($ancestor);
+            if ($kind === 'method' && $arc->hasMethod($name) && self::isApi($arc->getMethod($name)->getDocComment())) {
+                return true;
+            }
+            if ($kind === 'property' && $arc->hasProperty($name) && self::isApi($arc->getProperty($name)->getDocComment())) {
+                return true;
+            }
+            if ($kind === 'constant' && $arc->hasConstant($name) && self::isApi($arc->getReflectionConstant($name)->getDocComment())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static function classes(): array
     {
         $before = array_merge(get_declared_classes(), get_declared_interfaces(), get_declared_traits());
@@ -118,7 +151,7 @@ class ApiSurface
 
         $d['constants'] = [];
         foreach ($rc->getReflectionConstants() as $c) {
-            if ($c->isPrivate() || $c->getDeclaringClass()->getName() !== $rc->getName() || !self::isApi($c->getDocComment())) {
+            if ($c->isPrivate() || !self::isApiMember($rc, 'constant', $c->getName(), $c->getDocComment())) {
                 continue;
             }
             $d['constants'][$c->getName()] = [
@@ -132,7 +165,7 @@ class ApiSurface
         $defaults        = $rc->getDefaultProperties();
         $d['properties'] = [];
         foreach ($rc->getProperties() as $p) {
-            if ($p->isPrivate() || $p->getDeclaringClass()->getName() !== $rc->getName() || !self::isApi($p->getDocComment())) {
+            if ($p->isPrivate() || !self::isApiMember($rc, 'property', $p->getName(), $p->getDocComment())) {
                 continue;
             }
             $d['properties'][$p->getName()] = self::describeProperty($p, $defaults);
@@ -141,7 +174,7 @@ class ApiSurface
 
         $d['methods'] = [];
         foreach ($rc->getMethods() as $m) {
-            if ($m->isPrivate() || $m->getDeclaringClass()->getName() !== $rc->getName() || !self::isApi($m->getDocComment())) {
+            if ($m->isPrivate() || !self::isApiMember($rc, 'method', $m->getName(), $m->getDocComment())) {
                 continue;
             }
             $d['methods'][$m->getName()] = self::describeMethod($m);

@@ -1581,7 +1581,7 @@ class Partner extends PostTypeCapable implements api, JsonSerializable, updatesV
 		return $this->geo !== null;
 	}
 
-	public function asGeoIFace(string $type = "unknown"): ?Geo
+	public function getGeo(string $type = "unknown"): ?Geo
 	{
 		if ($this->hasGeo()) {
 			return new Geo(

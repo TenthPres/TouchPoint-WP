@@ -1133,17 +1133,23 @@ class TouchPointWP
 	/**
 	 * Enqueue TouchPoint Scripts.  Also, always adds Base if it hasn't been added yet.
 	 *
-	 * @param ?string $name
+	 * @param string $name The name of the script, as registered (without the plugin's prefix).
 	 */
-	public static function requireScript(?string $name = null): void
+	public static function requireScript(string $name): void
 	{
-		$filename = strtolower($name);
+		$name = strtolower($name);
+
+		$includeScript = true;
+
 		/**
-		 * Filter to determine if a given script (which comes with TouchPoint-WP) should be included.
+		 * Filter to determine if a given script (which comes with TouchPoint-WP) should be included.  The dynamic
+		 * portion of the hook name is the script's name, in lowercase.
 		 *
-		 * @params bool $include Whether to include the script.
+		 * @param bool $includeScript Whether to include the script.  Default true = include.
+		 *
+		 * @noinspection PhpConditionAlreadyCheckedInspection
 		 */
-		if ( !apply_filters("tp_include_script_$filename", true)) {
+		if ( ! apply_filters("tp_include_script_$name", $includeScript)) {
 			return;
 		}
 
@@ -1167,20 +1173,23 @@ class TouchPointWP
 	/**
 	 * Enqueue TouchPoint Styles.
 	 *
-	 * @param ?string $name
+	 * @param string $name The name of the stylesheet, as registered (without the plugin's prefix).
 	 */
-	public static function requireStyle(?string $name = null): void
+	public static function requireStyle(string $name): void
 	{
-		$filename = strtolower($name);
+		$name = strtolower($name);
 
 		$includeStyle = true;
 
 		/**
-		 * Filter to determine if a given stylesheet (which comes with TouchPoint-WP) should be included.
+		 * Filter to determine if a given stylesheet (which comes with TouchPoint-WP) should be included.  The dynamic
+		 * portion of the hook name is the stylesheet's name, in lowercase.
 		 *
-		 * @params bool $include Whether to include the stylesheet.
+		 * @param bool $includeStyle Whether to include the stylesheet.  Default true = include.
+		 *
+		 * @noinspection PhpConditionAlreadyCheckedInspection
 		 */
-		if ( ! apply_filters("tp_include_style_$filename", $includeStyle)) {
+		if ( ! apply_filters("tp_include_style_$name", $includeStyle)) {
 			return;
 		}
 
@@ -1259,7 +1268,7 @@ class TouchPointWP
 		$return = Location::getLocationForIP($ip);
 
 		if ($return !== null && $return->lat !== null && $return->lng !== null) {
-			return $return->asGeoIFace('loc');
+			return $return->getGeo('loc');
 		}
 
 		try {
@@ -1328,13 +1337,13 @@ class TouchPointWP
 
 		$r = Location::getLocationForLatLng($lat, $lng);
 		if ($r !== null) {
-			return $r->asGeoIFace('loc');
+			return $r->getGeo('loc');
 		}
 
 		if ($includeIpLoc) {
 			$r = Location::getLocationForIP();
 			if ($r !== null) {
-				return $r->asGeoIFace('ip');
+				return $r->getGeo('ip');
 			}
 		}
 
