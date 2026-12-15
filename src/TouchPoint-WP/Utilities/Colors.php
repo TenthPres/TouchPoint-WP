@@ -37,8 +37,10 @@ abstract class Colors
 		 * @return ?string The color in hex, starting with '#'.  Null to defer to the default color assignment.
 		 */
 		$r = apply_filters('tp_custom_color_function', $current, $itemName, $setName);
-		if ($r !== null)
+		// Anything other than a string (a callback that forgot to return, for example) defers to the default assignment.
+		if (is_string($r)) {
 			return $r;
+		}
 
 		// If the set is new...
 		if ( ! isset(self::$colorAssignments[$setName])) {

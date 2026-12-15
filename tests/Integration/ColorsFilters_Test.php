@@ -151,6 +151,35 @@ class ColorsFilters_Test extends TestCase
     }
 
     /**
+     * Test that a color function filter that returns something other than a string is ignored.
+     *
+     * @dataProvider notAString
+     *
+     * @param mixed $returned
+     */
+    public function test_non_string_custom_color_function_uses_default_algorithm($returned): void
+    {
+        add_filter('tp_custom_color_function', function($current, $itemName, $setName) use ($returned) {
+            return $returned;
+        }, 10, 3);
+
+        $color = Colors::getColorFor('Item1', 'TestSet');
+
+        $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $color);
+
+        remove_all_filters('tp_custom_color_function');
+    }
+
+    public static function notAString(): array
+    {
+        return [
+            'false'   => [false],
+            'integer' => [0],
+            'array'   => [['#FF0000']],
+        ];
+    }
+
+    /**
      * Test that a color set filter that returns something other than an array is ignored.
      *
      * @dataProvider notAnArray
