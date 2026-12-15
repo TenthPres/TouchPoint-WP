@@ -9,7 +9,9 @@
 define('TOUCHPOINT_RUNNING_TESTS', true);
 define('TOUCHPOINT_COMPOSER_ENABLED', true);
 
-ini_set('memory_limit', '512M');
+// Tests run with a memory cap, which catches runaway memory use.  Writing a code coverage report needs more, so that run can
+// raise it with TP_TESTS_MEMORY_LIMIT (see .github/workflows/tests.yml).
+ini_set('memory_limit', getenv('TP_TESTS_MEMORY_LIMIT') ?: '512M');
 
 // The plugin logs exceptions with error_log(), which would otherwise be printed into the test output.
 ini_set('error_log', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null');

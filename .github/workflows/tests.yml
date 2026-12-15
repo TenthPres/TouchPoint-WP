@@ -140,6 +140,8 @@ jobs:
       TP_TESTS_DB_NAME: touchpoint_wp_tests
       TP_TESTS_DB_USER: root
       TP_TESTS_DB_PASSWORD: ''
+      # Writing the coverage report takes more memory than the tests do.  See tests/bootstrap.php.
+      TP_TESTS_MEMORY_LIMIT: 1G
 
     steps:
       - name: Checkout code
