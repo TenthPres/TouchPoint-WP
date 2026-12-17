@@ -8,6 +8,10 @@ namespace tp\TouchPointWP\Utilities;
 
 use DateTimeImmutable;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * A helper class for DateTimeImmutable.
  */

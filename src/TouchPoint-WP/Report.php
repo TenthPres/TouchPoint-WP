@@ -582,7 +582,7 @@ class Report implements api, module, JsonSerializable, updatesViaCron, storedAsP
 		TouchPointWP::instance()->setTpWpUserAsCurrent();
 
 		// Find Report Shortcodes in post content and them to the list for updates.
-		$referencingPosts   = Utilities::getPostContentWithShortcode(self::SHORTCODE_REPORT);
+		$referencingPosts   = Database::getPostContentWithShortcode(self::SHORTCODE_REPORT);
 		$postIdsToNotDelete = [];
 
 

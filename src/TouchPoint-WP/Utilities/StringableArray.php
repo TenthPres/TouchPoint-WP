@@ -9,6 +9,10 @@ use ArrayObject;
 use tp\TouchPointWP\TouchPointWP;
 use tp\TouchPointWP\Utilities;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * A collection of things that can be cast to a string by gluing them together with a simple implode().
  */

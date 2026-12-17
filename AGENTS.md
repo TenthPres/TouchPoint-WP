@@ -6,6 +6,8 @@
 - Follow **PSR-12** coding standards; the codebase explicitly prefers PSR-12 over WordPress formatting.
 - The project is organized around OOP under the `tp\TouchPointWP` namespace.
 - Keep changes consistent with the existing class- and module-oriented structure in `src/`.
+- New PHP files in `src/TouchPoint-WP/` start with the `ABSPATH` guard, after the `namespace` and `use` lines, so they do nothing if
+  requested directly: `if ( ! defined('ABSPATH')) { exit(1); }`.  Most existing files have it; add it when you touch one that doesn't.
 - Never modify vendor assets. 
 - Block files result in `blocks/`. Follow existing conventions for block registration and rendering.
 

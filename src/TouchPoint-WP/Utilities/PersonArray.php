@@ -8,6 +8,10 @@ namespace tp\TouchPointWP\Utilities;
 use ArrayObject;
 use tp\TouchPointWP\Person;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * A collection of people, easily cast to string.
  */

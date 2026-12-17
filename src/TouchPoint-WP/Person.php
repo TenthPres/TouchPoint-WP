@@ -17,6 +17,7 @@ if ( ! TOUCHPOINT_COMPOSER_ENABLED) {
 	require_once "Interfaces/updatesViaCron.php";
 	require_once "InvolvementMembership.php";
 	require_once "Utilities.php";
+	require_once "Utilities/Database.php";
 	require_once "Utilities/PersonQuery.php";
 }
 
@@ -27,6 +28,7 @@ use tp\TouchPointWP\Interfaces\actionButtons;
 use tp\TouchPointWP\Interfaces\api;
 use tp\TouchPointWP\Interfaces\module;
 use tp\TouchPointWP\Interfaces\updatesViaCron;
+use tp\TouchPointWP\Utilities\Database;
 use tp\TouchPointWP\Utilities\Http;
 use tp\TouchPointWP\Utilities\PersonArray;
 use tp\TouchPointWP\Utilities\PersonQuery;
@@ -813,7 +815,7 @@ class Person extends WP_User implements api, JsonSerializable, module, updatesVi
 
 		// Find People Lists in post content and add their involvements to the query.
 		if (TouchPointWP::instance()->settings->enable_people_lists) {
-			$posts = Utilities::getPostContentWithShortcode(self::SHORTCODE_PEOPLE_LIST);
+			$posts = Database::getPostContentWithShortcode(self::SHORTCODE_PEOPLE_LIST);
 
 			global $post;
 			$originalPost = $post;

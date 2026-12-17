@@ -248,11 +248,11 @@ Example integration test:
 
 namespace tp\TouchPointWP\Tests\Integration;
 
-use tp\TouchPointWP\Utilities;
+use tp\TouchPointWP\Utilities\Colors;
 use tp\TouchPointWP\Tests\TestCase;
 
 /**
- * @covers \tp\TouchPointWP\Utilities
+ * @covers \tp\TouchPointWP\Utilities\Colors
  */
 class ColorsFilters_Test extends TestCase
 {
@@ -265,7 +265,7 @@ class ColorsFilters_Test extends TestCase
             return $current;
         }, 10, 3);
 
-        $color = Utilities::getColorFor('PA', 'States');
+        $color = Colors::getColorFor('PA', 'States');
 
         $this->assertSame('#FF0000', $color);
     }

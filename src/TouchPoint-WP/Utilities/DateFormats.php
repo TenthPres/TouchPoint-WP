@@ -8,6 +8,10 @@ namespace tp\TouchPointWP\Utilities;
 use DateTimeInterface;
 use tp\TouchPointWP\Utilities;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * Formatting Dates
  */

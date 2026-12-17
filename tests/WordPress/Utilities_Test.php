@@ -8,6 +8,7 @@
 namespace tp\TouchPointWP\Tests\WordPress;
 
 use tp\TouchPointWP\Utilities;
+use tp\TouchPointWP\Utilities\Database;
 
 /**
  * Test case for the helpers in Utilities that read and write posts and images.  The tests in tests/Unit cover the ones
@@ -152,7 +153,7 @@ class Utilities_Test extends WPTestCase
         self::factory()->post->create(['post_content' => 'No shortcode here']);
         self::factory()->post->create(['post_content' => '[tp_list]', 'post_status' => 'draft']);
 
-        $content = array_map(fn($r) => $r->post_content, Utilities::getPostContentWithShortcode('[tp_list'));
+        $content = array_map(fn($r) => $r->post_content, Database::getPostContentWithShortcode('[tp_list'));
         sort($content);
 
         $this->assertSame(['Before [tp_list type="x"] after', '[tp_list]'], $content);
@@ -168,7 +169,7 @@ class Utilities_Test extends WPTestCase
             'post_content' => 'Earlier [tp_list]',
         ]);
 
-        $content = array_map(fn($r) => $r->post_content, Utilities::getPostContentWithShortcode('[tp_list'));
+        $content = array_map(fn($r) => $r->post_content, Database::getPostContentWithShortcode('[tp_list'));
 
         $this->assertSame(['Current [tp_list]'], $content);
     }
@@ -177,7 +178,7 @@ class Utilities_Test extends WPTestCase
     {
         self::factory()->post->create(['post_content' => 'Nothing']);
 
-        $this->assertSame([], Utilities::getPostContentWithShortcode('[tp_missing]'));
+        $this->assertSame([], Database::getPostContentWithShortcode('[tp_missing]'));
     }
 
     /**
@@ -189,7 +190,7 @@ class Utilities_Test extends WPTestCase
      */
     private function found(string $search): array
     {
-        $content = array_map(fn($r) => $r->post_content, Utilities::getPostContentWithShortcode($search));
+        $content = array_map(fn($r) => $r->post_content, Database::getPostContentWithShortcode($search));
         sort($content);
 
         return $content;
@@ -274,7 +275,7 @@ class Utilities_Test extends WPTestCase
         add_filter('query', fn($sql) => str_contains($sql, 'post_content LIKE') ? 'SELECT post_content FROM table_that_is_not_there' : $sql);
         $wpdb->suppress_errors(true);
 
-        $this->assertSame([], Utilities::getPostContentWithShortcode('[tp_list'));
+        $this->assertSame([], Database::getPostContentWithShortcode('[tp_list'));
 
         $wpdb->suppress_errors(false);
     }
