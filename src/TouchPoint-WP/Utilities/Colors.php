@@ -5,6 +5,10 @@
 
 namespace tp\TouchPointWP\Utilities;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * Assigns colors to things, such as the categories that appear on maps and calendars.
  */
