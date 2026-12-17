@@ -13,6 +13,10 @@ use DateTimeInterface;
 use DateTimeZone;
 use WP_Post_Type;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * A few tools for managing things.
  */

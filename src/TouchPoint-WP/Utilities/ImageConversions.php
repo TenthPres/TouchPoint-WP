@@ -8,6 +8,10 @@ namespace tp\TouchPointWP\Utilities;
 use DOMDocument;
 use tp\TouchPointWP\TouchPointWP_Exception;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * Utility class for Image Conversions
  */

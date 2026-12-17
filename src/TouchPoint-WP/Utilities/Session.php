@@ -7,6 +7,10 @@ namespace tp\TouchPointWP\Utilities;
 
 use tp\TouchPointWP\TouchPointWP;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * This class wraps handlers for $_SESSION to make it more easily workable.
  *

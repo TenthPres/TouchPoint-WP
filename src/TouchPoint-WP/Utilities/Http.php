@@ -5,6 +5,10 @@
 
 namespace tp\TouchPointWP\Utilities;
 
+if ( ! defined('ABSPATH')) {
+	exit(1);
+}
+
 /**
  * Utility class for HTTP status codes. Functionally an enum.
  */
