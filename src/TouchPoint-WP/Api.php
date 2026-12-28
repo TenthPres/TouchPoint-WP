@@ -297,12 +297,14 @@ class Api
 		}
 
 		$this->checkApiValidity();
+
+		// Get the token before reading the host: replacing it re-reads the settings, so the host may have changed.
+		$headers['Authorization'] = 'PAT ' . $this->getPAT();
+
 		$host = $this->parent->host();
 		$url = $host . $command;
 
 		self::$apiCallLog[] = $url;
-
-		$headers['Authorization'] = 'PAT ' . $this->getPAT();
 
 		if (!isset($headers['Content-Type'])) {
 			$headers['Content-Type'] = 'text/plain';
@@ -521,10 +523,21 @@ class Api
 				throw new TouchPointWP_Exception("Another request is still replacing the TouchPoint PAT.", 179007);
 			}
 
+			// The old token may only go to where it came from, so note that before anything can change it.
+			$host = $this->parent->host();
+			$auth = $this->getBasicAuth();
+
 			// Get the new token before deleting the old one, so a failure leaves the old one in place.
 			$new = $this->getNewPAT();
-			if ($current !== '') {
-				$this->deletePATFromServer($current);
+
+			// One issued under other settings isn't sent anywhere.
+			if ($ours) {
+				$this->deletePATFromServer($current, $host, $auth);
+			}
+
+			// The caller is about to send the new token to the configured host, which must still be the one it's for.
+			if (!$this->isPATForTheseSettings()) {
+				throw new TouchPointWP_Exception("TouchPoint settings changed while getting a new PAT.", 179008);
 			}
 
 			return $new;
@@ -643,8 +656,8 @@ class Api
 			$this->forgetCachedPAT();
 			$pat = $this->settings()->api_pat;
 
-			if ($pat) {
-				$this->deletePATFromServer($pat);
+			if ($pat && $this->isPATForTheseSettings()) {
+				$this->deletePATFromServer($pat, $this->parent->host(), $this->getBasicAuth());
 			}
 
 			// remove it and what's known about it from the local settings
@@ -663,12 +676,12 @@ class Api
 	/**
 	 * Delete a PAT on the server.  Waits for the answer, so a token left behind gets logged.
 	 *
-	 * @param string $pat The token to delete.
+	 * @param string  $pat The token to delete.
+	 * @param ?string $host The host the token belongs to, with scheme.
+	 * @param string  $auth The Authorization header for that host.
 	 */
-	private function deletePATFromServer(string $pat): void
+	private function deletePATFromServer(string $pat, ?string $host, string $auth): void
 	{
-		$host = $this->parent->host();
-
 		if (!$host) {
 			return;
 		}
@@ -678,7 +691,7 @@ class Api
 			[
 				'method'  => 'POST',
 				'headers' => [
-					'Authorization' => $this->getBasicAuth(),
+					'Authorization' => $auth,
 					'Content-Type'  => 'text/plain'
 				],
 				'body'    => $pat,
@@ -724,6 +737,9 @@ class Api
 
 		$expires = Utilities::dateTimeNowPlus90D()->format("Y-m-d\TH:i:s");
 
+		// Taken before the request: saving the options below can reload settings which have changed in the meantime.
+		$issuedFor = $this->patSettingsHash();
+
 		$r = $this->requestNewPAT(
 			$host,
 			'application/json',
@@ -748,7 +764,7 @@ class Api
 		$this->settings()->set('api_pat', $response->personalAccessToken, true);
 		$this->settings()->set('api_pat_expires', $response->expirationDate ?? null, true);
 		$this->settings()->set('api_pat_issued', time(), true);
-		$this->settings()->set('api_pat_settings', $this->patSettingsHash(), true);
+		$this->settings()->set('api_pat_settings', $issuedFor, true);
 
 		error_log("TouchPoint-WP INFO: PAT updated.");
 

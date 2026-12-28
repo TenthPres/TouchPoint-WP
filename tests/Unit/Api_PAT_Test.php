@@ -22,6 +22,9 @@ class Api_PAT_Test extends TestCase
     /** @var int[] The status codes to answer token creation with, in order. */
     public array $createCodes = [];
 
+    /** @var array<string, string> Options which change while a token is being created. */
+    private array $changeOnCreate = [];
+
     private Api $api;
     private ?object $wpdbBefore;
 
@@ -31,7 +34,8 @@ class Api_PAT_Test extends TestCase
 
         $this->sent        = [];
         $this->apiCodes    = [];
-        $this->createCodes = [];
+        $this->createCodes    = [];
+        $this->changeOnCreate = [];
         $this->wpdbBefore  = $GLOBALS['wpdb'] ?? null;
         unset($GLOBALS['wpdb']);
         self::setStatic(Api::class, 'apiCallLog', []);
@@ -72,6 +76,9 @@ class Api_PAT_Test extends TestCase
 
         if (str_ends_with($url, 'CreateUserAccessToken')) {
             $code = array_shift($this->createCodes) ?? 200;
+            foreach ($this->changeOnCreate as $option => $value) {
+                $this->setOption($option, $value);
+            }
             $body = json_encode(['personalAccessToken' => 'new-token', 'expirationDate' => '2999-01-01T00:00:00']);
         } elseif (str_ends_with($url, 'DeleteUserAccessToken')) {
             $code = 204;
@@ -178,7 +185,57 @@ class Api_PAT_Test extends TestCase
 
         $this->api->get('Lookup/x');
 
-        $this->assertSame(['CreateUserAccessToken', 'DeleteUserAccessToken', 'x'], $this->endpoints());
+        // The old token isn't sent to a host or account it wasn't issued under.
+        $this->assertSame(['CreateUserAccessToken', 'x'], $this->endpoints());
+    }
+
+    public function testSettingsChangedDuringCreationSendNoTokenToTheNewHost(): void
+    {
+        $this->haveToken('2000-01-01T00:00:00');
+        $this->changeOnCreate = ['tp_host' => 'new.example.org'];
+
+        try {
+            $this->api->get('Lookup/x');
+            $this->fail('Expected an exception.');
+        } catch (\tp\TouchPointWP\TouchPointWP_Exception) {
+        }
+
+        // The old token is deleted where it came from, and nothing is sent to the new host.
+        $this->assertSame(['CreateUserAccessToken', 'DeleteUserAccessToken'], $this->endpoints());
+        $this->assertStringStartsWith('https://tp.example.org/', $this->sent[1][0]);
+        $this->assertSame(
+            hash('sha256', implode("\n", ['tp.example.org', 'u', 'p'])),
+            get_option('tp_api_pat_settings')
+        );
+    }
+
+    public function testHostChangedWhileWaitingGetsTheTokenAndTheRequest(): void
+    {
+        $this->haveToken('2000-01-01T00:00:00');
+        $GLOBALS['wpdb'] = new class {
+            public function prepare($query)
+            {
+                return $query;
+            }
+
+            public function get_var($query)
+            {
+                // Another request changes the host and stores a token for it while this one waits for the lock.
+                if (str_contains($query, 'GET_LOCK')) {
+                    $GLOBALS['_wp_options']['tp_host']             = 'new.example.org';
+                    $GLOBALS['_wp_options']['tp_api_pat']          = 'their-token';
+                    $GLOBALS['_wp_options']['tp_api_pat_expires']  = '2999-01-01T00:00:00';
+                    $GLOBALS['_wp_options']['tp_api_pat_settings'] = '';
+                }
+
+                return 1;
+            }
+        };
+
+        $this->api->get('Lookup/x');
+
+        $this->assertSame('https://new.example.org/api/Lookup/x', $this->sent[0][0]);
+        $this->assertSame('PAT their-token', $this->sent[0][1]['headers']['Authorization']);
     }
 
     /**
