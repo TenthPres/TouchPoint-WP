@@ -316,6 +316,29 @@ class Api_PAT_Test extends TestCase
         $this->assertSame('old-token', get_option('tp_api_pat_record')['token']);
     }
 
+    public function testSavedSettingsChangeReplacesTheTokenRightAway(): void
+    {
+        $this->haveToken();
+
+        $this->api->invalidatePAT();
+        $this->setOption('tp_api_pass', 'changed');
+        $this->api->renewPAT();
+        $this->api->renewPAT();
+
+        $this->assertSame(['DeleteUserAccessToken', 'CreateUserAccessToken'], $this->endpoints());
+        $this->assertSame('Basic ' . base64_encode('u:p'), $this->sent[0][1]['headers']['Authorization']);
+        $this->assertSame('Basic ' . base64_encode('u:changed'), $this->sent[1][1]['headers']['Authorization']);
+    }
+
+    public function testRenewingAfterASaveDoesNotThrow(): void
+    {
+        $this->createCodes = [401];
+
+        $this->api->renewPAT();
+
+        $this->assertSame(['CreateUserAccessToken'], $this->endpoints());
+    }
+
     public function testServerWithoutTokenNamesGetsTheDateAlone(): void
     {
         $this->createCodes = [400];

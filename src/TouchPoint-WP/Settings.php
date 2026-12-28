@@ -2020,7 +2020,12 @@ class Settings
 	protected function validation_invalidatePATIfChanged(mixed $new, string $field): mixed
 	{
 		if ($new !== $this->$field) {
-			TouchPointWP::instance()->api->invalidatePAT();
+			$api = TouchPointWP::instance()->api;
+			$api->invalidatePAT();
+
+			// The new values aren't saved yet, and the form saves them one at a time, so get the new token at the end of
+			// the request.  WordPress runs it once however many of these settings changed.
+			add_action('shutdown', [$api, 'renewPAT']);
 		}
 
 		return $new;

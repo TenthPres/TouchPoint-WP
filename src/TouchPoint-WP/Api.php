@@ -687,6 +687,26 @@ class Api
 
 
 	/**
+	 * Get a PAT for the current settings, if there isn't a usable one.  Used after the host or credentials are saved, so a
+	 * problem is logged rather than thrown, and the next API call tries again.
+	 *
+	 * @return void
+	 */
+	public final function renewPAT(): void
+	{
+		try {
+			$this->forgetCachedPAT();
+
+			if ($this->settings()->hasValidApiSettings()) {
+				$this->getPAT();
+			}
+		} catch (TouchPointWP_Exception $e) {
+			error_log("TouchPoint-WP WARNING: A PAT could not be issued after the settings changed: " . $e->getMessage());
+		}
+	}
+
+
+	/**
 	 * Invalidate the existing PAT, both here and on the server.
 	 *
 	 * @return void
@@ -781,16 +801,18 @@ class Api
 
 		// Taken before the request: saving the options below can reload settings which have changed in the meantime.
 		$issuedFor = $this->patSettingsHash();
+		$auth      = $this->getBasicAuth(); // Kept so a retry can't send newly saved credentials to the old host.
 
 		$r = $this->requestNewPAT(
 			$host,
+			$auth,
 			'application/json',
 			json_encode(['name' => $this->getPATName(), 'expiration' => $expires])
 		);
 
 		// TouchPoint versions from before tokens had names only accept the expiration date.
 		if ($r['response']['code'] === Http::BAD_REQUEST) {
-			$r = $this->requestNewPAT($host, 'text/plain', $expires);
+			$r = $this->requestNewPAT($host, $auth, 'text/plain', $expires);
 		}
 
 		if ($r['response']['code'] !== Http::OK) {
@@ -812,7 +834,7 @@ class Api
 
 		if (!$saved) {
 			// Nothing would remember this token, so don't leave it on the server.  The old one stays.
-			$this->deletePATFromServer($response->personalAccessToken, $host, $this->getBasicAuth());
+			$this->deletePATFromServer($response->personalAccessToken, $host, $auth);
 			throw new TouchPointWP_Exception("The new TouchPoint PAT could not be saved.", 179009);
 		}
 
@@ -826,13 +848,14 @@ class Api
 	 * Ask TouchPoint for a new PAT.
 	 *
 	 * @param string $host The TouchPoint host, with scheme.
+	 * @param string $auth The Authorization header for that host.
 	 * @param string $contentType The type of the body.
 	 * @param string $body The request body.
 	 *
 	 * @return array The response from the Http request call.
 	 * @throws TouchPointWP_WPError
 	 */
-	private function requestNewPAT(string $host, string $contentType, string $body): array
+	private function requestNewPAT(string $host, string $auth, string $contentType, string $body): array
 	{
 		$url = $host . "/api/v1/Account/CreateUserAccessToken";
 
@@ -843,7 +866,7 @@ class Api
 			[
 				'method'  => 'POST',
 				'headers' => [
-					'Authorization' => $this->getBasicAuth(),
+					'Authorization' => $auth,
 					'Content-Type'  => $contentType
 				],
 				'body'    => $body,
