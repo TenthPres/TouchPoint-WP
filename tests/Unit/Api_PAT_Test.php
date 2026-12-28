@@ -65,6 +65,7 @@ class Api_PAT_Test extends TestCase
 
     protected function tear_down(): void
     {
+        unset($GLOBALS['_wp_unsaveable_options']);
         $GLOBALS['wpdb'] = $this->wpdbBefore;
         parent::tear_down();
     }
@@ -297,6 +298,22 @@ class Api_PAT_Test extends TestCase
         $this->assertSame('PAT legacy-token', $this->sent[0][1]['headers']['Authorization']);
         $this->assertSame('new-token', get_option('tp_api_pat_record')['token']);
         $this->assertNull(get_option('tp_api_pat', null));
+    }
+
+    public function testTokenWhichCannotBeSavedIsRemovedAndTheOldOneKept(): void
+    {
+        $this->haveToken('2000-01-01T00:00:00');
+        $GLOBALS['_wp_unsaveable_options'] = ['tp_api_pat_record'];
+
+        try {
+            $this->api->get('Lookup/x');
+            $this->fail('Expected an exception.');
+        } catch (\tp\TouchPointWP\TouchPointWP_Exception) {
+        }
+
+        $this->assertSame(['CreateUserAccessToken', 'DeleteUserAccessToken'], $this->endpoints());
+        $this->assertSame('new-token', $this->sent[1][1]['body']);
+        $this->assertSame('old-token', get_option('tp_api_pat_record')['token']);
     }
 
     public function testServerWithoutTokenNamesGetsTheDateAlone(): void

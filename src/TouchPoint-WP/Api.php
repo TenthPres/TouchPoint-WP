@@ -634,12 +634,20 @@ class Api
 	 * Store a PAT, or forget it.  The separate options of earlier versions are cleared.
 	 *
 	 * @param ?array $record As returned by storedPAT(), or null.
+	 *
+	 * @return bool False if a token couldn't be saved, in which case nothing else is changed.
 	 */
-	private function storePAT(?array $record): void
+	private function storePAT(?array $record): bool
 	{
-		$this->settings()->set('api_pat_record', $record, true);
+		// Saving nothing over nothing also reports false, so only a token's failure to save counts.
+		if (!$this->settings()->set('api_pat_record', $record, true) && $record !== null) {
+			return false;
+		}
+
 		$this->settings()->set('api_pat', null, true);
 		$this->settings()->set('api_pat_expires', null, true);
+
+		return true;
 	}
 
 
@@ -795,12 +803,18 @@ class Api
 			throw new TouchPointWP_Exception("Error Creating PAT: TouchPoint returned no token.", 179006);
 		}
 
-		$this->storePAT([
+		$saved = $this->storePAT([
 			'token'    => $response->personalAccessToken,
 			'expires'  => $response->expirationDate ?? null,
 			'issued'   => time(),
 			'settings' => $issuedFor
 		]);
+
+		if (!$saved) {
+			// Nothing would remember this token, so don't leave it on the server.  The old one stays.
+			$this->deletePATFromServer($response->personalAccessToken, $host, $this->getBasicAuth());
+			throw new TouchPointWP_Exception("The new TouchPoint PAT could not be saved.", 179009);
+		}
 
 		error_log("TouchPoint-WP INFO: PAT updated.");
 

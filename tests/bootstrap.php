@@ -162,6 +162,9 @@ if (!function_exists('get_option')) {
 
 if (!function_exists('update_option')) {
     function update_option($option, $value, $autoload = null) {
+        if (in_array($option, $GLOBALS['_wp_unsaveable_options'] ?? [], true)) {
+            return false;
+        }
         $GLOBALS['_wp_options'][$option] = $value;
         return true;
     }
