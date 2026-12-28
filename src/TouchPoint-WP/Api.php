@@ -26,6 +26,15 @@ class Api
 	protected static array $apiCallLog = [];
 	const MAX_API_CALLS = 20;
 
+	/** The longest token name TouchPoint accepts. */
+	private const PAT_NAME_MAX_LENGTH = 100;
+
+	/** Seconds to wait for another request that is replacing the PAT. */
+	private const PAT_LOCK_WAIT = 10;
+
+	/** Seconds during which a newly issued PAT isn't replaced, even if TouchPoint answers Unauthorized. */
+	private const PAT_REJECTION_COOLDOWN = 600;
+
 	private ?WP_Http $httpClient = null;
 
 
@@ -345,8 +354,9 @@ class Api
 			}
 
 			if ($r['response']['code'] === Http::UNAUTHORIZED) {
-				//if unauthorized, cycle PAT
-				$this->cyclePAT();
+				if ($attempt > 0 || ! $this->replaceRejectedPAT($headers)) {
+					break;
+				}
 			} elseif ($r['response']['code'] === Http::TOO_MANY_REQUESTS) {
 				self::$allowApiCalls = false;
 				throw new TouchPointWP_Exception("TouchPoint has received too many requests.", 170009);
@@ -395,8 +405,9 @@ class Api
 			}
 
 			if ($r['response']['code'] === Http::UNAUTHORIZED) {
-				//if unauthorized, cycle PAT
-				$this->cyclePAT();
+				if ($attempt > 0 || ! $this->replaceRejectedPAT($headers)) {
+					break;
+				}
 			} elseif ($r['response']['code'] === Http::TOO_MANY_REQUESTS) {
 				self::$allowApiCalls = false;
 				throw new TouchPointWP_Exception("TouchPoint has received too many requests.", 170009);
@@ -444,29 +455,137 @@ class Api
 			throw new TouchPointWP_Exception(__("Invalid or incomplete API Settings.", "TouchPoint-WP"), 170001);
 		}
 
-		if (!$this->settings()->api_pat) {
-			$this->cyclePAT();
-		}
-		
-		if (!$this->checkPATValidity()) {
-			$this->cyclePAT();
+		$pat = $this->settings()->api_pat;
+
+		if ($pat && $this->checkPATValidity()) {
+			return $pat;
 		}
 
-		return $this->settings()->api_pat;
+		return $this->replacePAT();
 	}
 
 
 	/**
-	 * Invalidate the existing PAT and get a new one.
+	 * After TouchPoint answers Unauthorized, get a different PAT if one is warranted.
 	 *
-	 * @return void
+	 * @param array $headers The headers of the rejected request.
+	 *
+	 * @return bool True if there is a different PAT, so the request is worth sending again.
 	 * @throws TouchPointWP_Exception
 	 * @throws TouchPointWP_WPError
 	 */
-	protected final function cyclePAT(): void
+	private function replaceRejectedPAT(array $headers): bool
 	{
-		$this->invalidatePAT();
-		$this->getNewPAT();
+		$rejected = substr($headers['Authorization'] ?? '', strlen('PAT '));
+
+		return $this->replacePAT($rejected) !== $rejected;
+	}
+
+
+	/**
+	 * Replace the PAT, allowing only one request at a time to do so.  A request which had to wait uses the token the
+	 * other request got, rather than getting another one.
+	 *
+	 * @param ?string $rejected The token TouchPoint just refused, if that's why it's being replaced.
+	 *
+	 * @return string The token to use now.
+	 * @throws TouchPointWP_Exception
+	 * @throws TouchPointWP_WPError
+	 */
+	private function replacePAT(?string $rejected = null): string
+	{
+		$locked = $this->lockPAT();
+
+		try {
+			// Another request may have changed these since this one first read them.
+			$this->forgetCachedPAT();
+			$current = (string)$this->settings()->api_pat;
+
+			if ($current !== '' && $current !== $rejected && $this->checkPATValidity()) {
+				return $current;
+			}
+
+			// A token this new being refused most likely isn't the token's fault, so another one wouldn't help.
+			$issued = (int)get_option('tp_api_pat_issued', 0);
+			if ($current !== '' && $current === $rejected && time() - $issued < self::PAT_REJECTION_COOLDOWN) {
+				return $current;
+			}
+
+			if (!$locked) {
+				// The current token may be inside its last day, so still usable.
+				if ($current !== '' && $current !== $rejected) {
+					return $current;
+				}
+
+				throw new TouchPointWP_Exception("Another request is still replacing the TouchPoint PAT.", 179007);
+			}
+
+			// Get the new token before deleting the old one, so a failure leaves the old one in place.
+			$new = $this->getNewPAT();
+			if ($current !== '') {
+				$this->deletePATFromServer($current);
+			}
+
+			return $new;
+		} finally {
+			if ($locked) {
+				$this->unlockPAT();
+			}
+		}
+	}
+
+
+	/**
+	 * The name of the database lock which guards PAT replacement.
+	 */
+	private function patLockName(): string
+	{
+		global $wpdb;
+
+		return 'tp_pat_' . md5(($wpdb->dbname ?? '') . ($wpdb->options ?? ''));
+	}
+
+
+	/**
+	 * Take the PAT lock, waiting for it if another request has it.
+	 *
+	 * @return bool False if another request still has it.  True if it's ours, or if the database can't lock at all.
+	 */
+	private function lockPAT(): bool
+	{
+		global $wpdb;
+
+		if (!isset($wpdb)) {
+			return true;
+		}
+
+		$r = $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", $this->patLockName(), self::PAT_LOCK_WAIT));
+
+		return $r === null || (int)$r === 1;
+	}
+
+
+	/**
+	 * Release the PAT lock.
+	 */
+	private function unlockPAT(): void
+	{
+		global $wpdb;
+
+		if (isset($wpdb)) {
+			$wpdb->get_var($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $this->patLockName()));
+		}
+	}
+
+
+	/**
+	 * Make the next read of the PAT options come from the database.
+	 */
+	private function forgetCachedPAT(): void
+	{
+		foreach (['tp_api_pat', 'tp_api_pat_expires', 'tp_api_pat_issued', 'alloptions', 'notoptions'] as $key) {
+			wp_cache_delete($key, 'options');
+		}
 	}
 
 
@@ -477,42 +596,74 @@ class Api
 	 */
 	public final function invalidatePAT(): void
 	{
-		// get existing PAT
 		$pat = $this->settings()->api_pat;
-		$host = $this->parent->host();
 
-		// if existing PAT exists, send delete request to invalidate it on the server
-		if ($pat && $host) {
-			$url = $host . "/api/v1/Account/DeleteUserAccessToken";
-			$this->getHttpClient()->request(
-				$url,
-				[
-					'method' => 'POST',
-					'headers' => [
-						'Authorization' => 'Basic ' . base64_encode(
-								$this->settings()->api_user . ':' . $this->settings()->api_pass
-							),
-						'Content-Type'  => 'text/plain'
-					],
-					'body' => $pat,
-					'blocking' => false
-				]
-			);
+		if ($pat) {
+			$this->deletePATFromServer($pat);
 		}
 
 		// remove it and the expiration date from the local settings
 		update_option('tp_api_pat', null);
 		update_option('tp_api_pat_expires', null);
+		update_option('tp_api_pat_issued', null);
+	}
+
+
+	/**
+	 * Delete a PAT on the server.  Waits for the answer, so a token left behind gets logged.
+	 *
+	 * @param string $pat The token to delete.
+	 */
+	private function deletePATFromServer(string $pat): void
+	{
+		$host = $this->parent->host();
+
+		if (!$host) {
+			return;
+		}
+
+		$r = $this->getHttpClient()->request(
+			$host . "/api/v1/Account/DeleteUserAccessToken",
+			[
+				'method'  => 'POST',
+				'headers' => [
+					'Authorization' => $this->getBasicAuth(),
+					'Content-Type'  => 'text/plain'
+				],
+				'body'    => $pat,
+				'timeout' => 5
+			]
+		);
+
+		if ($r instanceof WP_Error || !in_array($r['response']['code'], [Http::OK, Http::NO_CONTENT])) {
+			$why = $r instanceof WP_Error ? $r->get_error_message() : $r['response']['code'];
+			error_log("TouchPoint-WP WARNING: An old PAT could not be deleted from TouchPoint: $why");
+		}
+	}
+
+
+	/**
+	 * The name TouchPoint shows for this site's token.  TouchPoint allows only letters, numbers, spaces, and hyphens.
+	 *
+	 * @return string e.g. "TouchPoint-WP www-example-org"
+	 */
+	protected function getPATName(): string
+	{
+		$site = preg_replace('#^[a-z]+://#i', '', (string)home_url());
+		$site = trim(preg_replace('/[^A-Za-z0-9]+/', '-', $site), '-');
+
+		return rtrim(substr("TouchPoint-WP $site", 0, self::PAT_NAME_MAX_LENGTH), ' -');
 	}
 
 
 	/**
 	 * Get a new PAT
 	 *
+	 * @return string The new token.
 	 * @throws TouchPointWP_Exception
 	 * @throws TouchPointWP_WPError
 	 */
-	private function getNewPAT(): void
+	private function getNewPAT(): string
 	{
 		$host = $this->parent->host();
 
@@ -520,6 +671,51 @@ class Api
 			throw new TouchPointWP_Exception(__("Host appears to be missing from TouchPoint-WP configuration.", "TouchPoint-WP"), 170002);
 		}
 
+		$expires = Utilities::dateTimeNowPlus90D()->format("Y-m-d\TH:i:s");
+
+		$r = $this->requestNewPAT(
+			$host,
+			'application/json',
+			json_encode(['name' => $this->getPATName(), 'expiration' => $expires])
+		);
+
+		// TouchPoint versions from before tokens had names only accept the expiration date.
+		if ($r['response']['code'] === Http::BAD_REQUEST) {
+			$r = $this->requestNewPAT($host, 'text/plain', $expires);
+		}
+
+		if ($r['response']['code'] !== Http::OK) {
+			throw new TouchPointWP_Exception("Error Creating PAT: " . $r['response']['code'], 179006);
+		}
+
+		$response = json_decode($r['body']);
+
+		if (empty($response->personalAccessToken)) {
+			throw new TouchPointWP_Exception("Error Creating PAT: TouchPoint returned no token.", 179006);
+		}
+
+		update_option('tp_api_pat', $response->personalAccessToken);
+		update_option('tp_api_pat_expires', $response->expirationDate ?? null);
+		update_option('tp_api_pat_issued', time());
+
+		error_log("TouchPoint-WP INFO: PAT updated.");
+
+		return $response->personalAccessToken;
+	}
+
+
+	/**
+	 * Ask TouchPoint for a new PAT.
+	 *
+	 * @param string $host The TouchPoint host, with scheme.
+	 * @param string $contentType The type of the body.
+	 * @param string $body The request body.
+	 *
+	 * @return array The response from the Http request call.
+	 * @throws TouchPointWP_WPError
+	 */
+	private function requestNewPAT(string $host, string $contentType, string $body): array
+	{
 		$url = $host . "/api/v1/Account/CreateUserAccessToken";
 
 		self::$apiCallLog[] = $url;
@@ -529,10 +725,11 @@ class Api
 			[
 				'method'  => 'POST',
 				'headers' => [
-					'Authorization' => 'Basic ' . base64_encode($this->settings()->api_user . ':' . $this->settings()->api_pass),
-					'Content-Type'  => 'text/plain'
+					'Authorization' => $this->getBasicAuth(),
+					'Content-Type'  => $contentType
 				],
-				'body'    => Utilities::dateTimeNowPlus90D()->format("Y-m-d\TH:i:s"),
+				'body'    => $body,
+				'timeout' => 5
 			]
 		);
 
@@ -540,16 +737,7 @@ class Api
 			throw new TouchPointWP_WPError($r);
 		}
 
-		if ($r['response']['code'] !== 200) {
-			throw new TouchPointWP_Exception("Error Creating PAT: " . $r['response']['code'], 179006);
-		}
-
-		$response = json_decode($r['body']);
-
-		update_option('tp_api_pat', $response->personalAccessToken);
-		update_option('tp_api_pat_expires', $response->expirationDate ?? null);
-
-		error_log("TouchPoint-WP INFO: PAT updated.");
+		return $r;
 	}
 
 

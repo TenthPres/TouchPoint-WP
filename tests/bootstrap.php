@@ -160,6 +160,25 @@ if (!function_exists('get_option')) {
     }
 }
 
+if (!function_exists('update_option')) {
+    function update_option($option, $value, $autoload = null) {
+        $GLOBALS['_wp_options'][$option] = $value;
+        return true;
+    }
+}
+
+if (!function_exists('wp_cache_delete')) {
+    function wp_cache_delete($key, $group = '') {
+        return true;
+    }
+}
+
+if (!function_exists('home_url')) {
+    function home_url($path = '') {
+        return 'https://www.example.org/blog' . $path;
+    }
+}
+
 if (!function_exists('__')) {
     function __($text, $domain = 'default') {
         return $text;
@@ -237,6 +256,7 @@ if (!function_exists('current_user_can')) {
 
 // Load WordPress class mocks
 require_once __DIR__ . '/mocks/WP_Error.php';
+require_once __DIR__ . '/mocks/WP_Http.php';
 require_once __DIR__ . '/mocks/WP_Post.php';
 require_once __DIR__ . '/mocks/WP_User.php';
 
