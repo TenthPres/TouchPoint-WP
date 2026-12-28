@@ -427,12 +427,12 @@ class Api
 	/**
 	 * Determine if PAT has not yet expired.
 	 *
+	 * @param ?string $expires The expiration of the PAT in question.
+	 *
 	 * @return bool
 	 */
-	protected function checkPATValidity(): bool
+	protected function checkPATValidity(?string $expires): bool
 	{
-		$expires = $this->settings()->api_pat_expires;
-
 		if ($expires) {
 			$expires = strtotime($expires) - (60 * 60 * 24); // 1 day buffer
 			$now = time();
@@ -457,10 +457,10 @@ class Api
 			throw new TouchPointWP_Exception(__("Invalid or incomplete API Settings.", "TouchPoint-WP"), 170001);
 		}
 
-		$pat = (string)$this->settings()->api_pat;
+		$pat = $this->storedPAT();
 
-		if ($pat !== '' && $this->isPATForTheseSettings() && $this->checkPATValidity()) {
-			return $pat;
+		if ($pat['token'] !== '' && $this->isPATForTheseSettings($pat) && $this->checkPATValidity($pat['expires'])) {
+			return $pat['token'];
 		}
 
 		return $this->replacePAT();
@@ -501,22 +501,22 @@ class Api
 		try {
 			// Another request may have changed these since this one first read them.
 			$this->forgetCachedPAT();
-			$current = (string)$this->settings()->api_pat;
-			$ours    = $current !== '' && $this->isPATForTheseSettings();
+			$stored  = $this->storedPAT();
+			$current = $stored['token'];
+			$ours    = $current !== '' && $this->isPATForTheseSettings($stored);
 
-			if ($ours && $current !== $rejected && $this->checkPATValidity()) {
+			if ($ours && $current !== $rejected && $this->checkPATValidity($stored['expires'])) {
 				return $current;
 			}
 
 			// A token this new being refused most likely isn't the token's fault, so another one wouldn't help.
-			$issued = (int)$this->settings()->api_pat_issued;
-			if ($ours && $current === $rejected && time() - $issued < self::PAT_REJECTION_COOLDOWN) {
+			if ($ours && $current === $rejected && time() - $stored['issued'] < self::PAT_REJECTION_COOLDOWN) {
 				return $current;
 			}
 
 			if (!$locked) {
 				// The current token may be inside its last day, so still usable.
-				if ($ours && $current !== $rejected && !$this->isPATExpired()) {
+				if ($ours && $current !== $rejected && !$this->isPATExpired($stored['expires'])) {
 					return $current;
 				}
 
@@ -536,7 +536,7 @@ class Api
 			}
 
 			// The caller is about to send the new token to the configured host, which must still be the one it's for.
-			if (!$this->isPATForTheseSettings()) {
+			if (!$this->isPATForTheseSettings($this->storedPAT())) {
 				throw new TouchPointWP_Exception("TouchPoint settings changed while getting a new PAT.", 179008);
 			}
 
@@ -605,12 +605,51 @@ class Api
 
 
 	/**
+	 * The stored PAT and what's known about it.  These are kept in one option, so they're never read half-written.
+	 *
+	 * @return array{token: string, expires: ?string, issued: int, settings: string}
+	 */
+	private function storedPAT(): array
+	{
+		$record = $this->settings()->api_pat_record;
+
+		if (!is_array($record)) {
+			// Stored by an earlier version, as separate options.
+			$record = [
+				'token'   => $this->settings()->api_pat,
+				'expires' => $this->settings()->api_pat_expires
+			];
+		}
+
+		return [
+			'token'    => (string)($record['token'] ?? ''),
+			'expires'  => ($record['expires'] ?? null) ?: null,
+			'issued'   => (int)($record['issued'] ?? 0),
+			'settings' => (string)($record['settings'] ?? '')
+		];
+	}
+
+
+	/**
+	 * Store a PAT, or forget it.  The separate options of earlier versions are cleared.
+	 *
+	 * @param ?array $record As returned by storedPAT(), or null.
+	 */
+	private function storePAT(?array $record): void
+	{
+		$this->settings()->set('api_pat_record', $record, true);
+		$this->settings()->set('api_pat', null, true);
+		$this->settings()->set('api_pat_expires', null, true);
+	}
+
+
+	/**
 	 * Whether the stored PAT was issued under the current host and credentials.  A request which was running while those
 	 * changed can store a token for the old ones.
 	 */
-	private function isPATForTheseSettings(): bool
+	private function isPATForTheseSettings(array $stored): bool
 	{
-		$issuedFor = (string)$this->settings()->api_pat_settings;
+		$issuedFor = $stored['settings'];
 
 		// Tokens stored before this was recorded are assumed to match.
 		return $issuedFor === '' || $issuedFor === $this->patSettingsHash();
@@ -620,10 +659,8 @@ class Api
 	/**
 	 * Whether the stored PAT's expiration has passed.  Unlike checkPATValidity(), there's no renewal buffer.
 	 */
-	private function isPATExpired(): bool
+	private function isPATExpired(?string $expires): bool
 	{
-		$expires = $this->settings()->api_pat_expires;
-
 		return $expires && time() >= strtotime($expires);
 	}
 
@@ -633,7 +670,7 @@ class Api
 	 */
 	private function forgetCachedPAT(): void
 	{
-		foreach (['api_pat', 'api_pat_expires', 'api_pat_issued', 'api_pat_settings', 'host', 'api_user', 'api_pass'] as $setting) {
+		foreach (['api_pat_record', 'api_pat', 'api_pat_expires', 'host', 'api_user', 'api_pass'] as $setting) {
 			wp_cache_delete(TouchPointWP::SETTINGS_PREFIX . $setting, 'options');
 		}
 		wp_cache_delete('alloptions', 'options');
@@ -654,17 +691,14 @@ class Api
 
 		try {
 			$this->forgetCachedPAT();
-			$pat = $this->settings()->api_pat;
+			$stored = $this->storedPAT();
 
-			if ($pat && $this->isPATForTheseSettings()) {
-				$this->deletePATFromServer($pat, $this->parent->host(), $this->getBasicAuth());
+			if ($stored['token'] !== '' && $this->isPATForTheseSettings($stored)) {
+				$this->deletePATFromServer($stored['token'], $this->parent->host(), $this->getBasicAuth());
 			}
 
 			// remove it and what's known about it from the local settings
-			$this->settings()->set('api_pat', null, true);
-			$this->settings()->set('api_pat_expires', null, true);
-			$this->settings()->set('api_pat_issued', null, true);
-			$this->settings()->set('api_pat_settings', null, true);
+			$this->storePAT(null);
 		} finally {
 			if ($locked) {
 				$this->unlockPAT();
@@ -761,10 +795,12 @@ class Api
 			throw new TouchPointWP_Exception("Error Creating PAT: TouchPoint returned no token.", 179006);
 		}
 
-		$this->settings()->set('api_pat', $response->personalAccessToken, true);
-		$this->settings()->set('api_pat_expires', $response->expirationDate ?? null, true);
-		$this->settings()->set('api_pat_issued', time(), true);
-		$this->settings()->set('api_pat_settings', $issuedFor, true);
+		$this->storePAT([
+			'token'    => $response->personalAccessToken,
+			'expires'  => $response->expirationDate ?? null,
+			'issued'   => time(),
+			'settings' => $issuedFor
+		]);
 
 		error_log("TouchPoint-WP INFO: PAT updated.");
 

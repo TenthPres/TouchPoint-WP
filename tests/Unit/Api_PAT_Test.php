@@ -96,9 +96,7 @@ class Api_PAT_Test extends TestCase
 
     private function haveToken(string $expires = '2999-01-01T00:00:00', int $issued = 0): void
     {
-        $this->setOption('tp_api_pat', 'old-token');
-        $this->setOption('tp_api_pat_expires', $expires);
-        $this->setOption('tp_api_pat_issued', $issued);
+        $this->setOption('tp_api_pat_record', ['token' => 'old-token', 'expires' => $expires, 'issued' => $issued]);
     }
 
     public function testNewTokenIsNamedForTheSite(): void
@@ -150,7 +148,7 @@ class Api_PAT_Test extends TestCase
             {
                 // Another request replaces the token while this one waits for the lock.
                 if (str_contains($query, 'GET_LOCK')) {
-                    $GLOBALS['_wp_options']['tp_api_pat'] = 'their-token';
+                    $GLOBALS['_wp_options']['tp_api_pat_record'] = ['token' => 'their-token'];
                 }
 
                 return 1;
@@ -175,13 +173,13 @@ class Api_PAT_Test extends TestCase
         }
 
         $this->assertSame(['CreateUserAccessToken'], $this->endpoints());
-        $this->assertSame('old-token', get_option('tp_api_pat'));
+        $this->assertSame('old-token', get_option('tp_api_pat_record')['token']);
     }
 
     public function testTokenIssuedUnderOtherSettingsIsReplaced(): void
     {
         $this->haveToken(issued: time());
-        $this->setOption('tp_api_pat_settings', 'for-another-host');
+        $this->setOption('tp_api_pat_record', ['settings' => 'for-another-host'] + get_option('tp_api_pat_record'));
 
         $this->api->get('Lookup/x');
 
@@ -205,7 +203,7 @@ class Api_PAT_Test extends TestCase
         $this->assertStringStartsWith('https://tp.example.org/', $this->sent[1][0]);
         $this->assertSame(
             hash('sha256', implode("\n", ['tp.example.org', 'u', 'p'])),
-            get_option('tp_api_pat_settings')
+            get_option('tp_api_pat_record')['settings']
         );
     }
 
@@ -222,10 +220,8 @@ class Api_PAT_Test extends TestCase
             {
                 // Another request changes the host and stores a token for it while this one waits for the lock.
                 if (str_contains($query, 'GET_LOCK')) {
-                    $GLOBALS['_wp_options']['tp_host']             = 'new.example.org';
-                    $GLOBALS['_wp_options']['tp_api_pat']          = 'their-token';
-                    $GLOBALS['_wp_options']['tp_api_pat_expires']  = '2999-01-01T00:00:00';
-                    $GLOBALS['_wp_options']['tp_api_pat_settings'] = '';
+                    $GLOBALS['_wp_options']['tp_host']           = 'new.example.org';
+                    $GLOBALS['_wp_options']['tp_api_pat_record'] = ['token' => 'their-token'];
                 }
 
                 return 1;
@@ -287,6 +283,20 @@ class Api_PAT_Test extends TestCase
                 return $this->result;
             }
         };
+    }
+
+    public function testTokenStoredByAnEarlierVersionIsUsedThenMovedToTheRecord(): void
+    {
+        $this->setOption('tp_api_pat', 'legacy-token');
+        $this->setOption('tp_api_pat_expires', '2999-01-01T00:00:00');
+        $this->apiCodes = [200, 401];
+
+        $this->api->get('Lookup/x');
+        $this->api->get('Lookup/x');
+
+        $this->assertSame('PAT legacy-token', $this->sent[0][1]['headers']['Authorization']);
+        $this->assertSame('new-token', get_option('tp_api_pat_record')['token']);
+        $this->assertNull(get_option('tp_api_pat', null));
     }
 
     public function testServerWithoutTokenNamesGetsTheDateAlone(): void
