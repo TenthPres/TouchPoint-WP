@@ -28,8 +28,9 @@ if ( ! defined('ABSPATH')) {
  * @property-read string       system_name        What the church calls TouchPoint
  * @property-read string       api_user           Username of a user account with API access
  * @property-read string       api_pass           Password for a user account with API access
- * @property-read string       api_pat            The Personal Access Token used for newer API calls
- * @property-read string       api_pat_expires    The date/time when the PAT is expected to expire.
+ * @property-read string       api_pat            The Personal Access Token, as stored by earlier versions.
+ * @property-read string       api_pat_expires    The date/time when that PAT is expected to expire.
+ * @property-read array|false  api_pat_record     The Personal Access Token used for newer API calls, with its details.
  * @property-read string       api_script_name    The name of the script loaded into TouchPoint for API Interfacing
  * @property-read string       google_maps_api_key Google Maps API Key for embedded maps
  * @property-read string       google_geo_api_key Google Maps API Key for geocoding
@@ -2019,7 +2020,12 @@ class Settings
 	protected function validation_invalidatePATIfChanged(mixed $new, string $field): mixed
 	{
 		if ($new !== $this->$field) {
-			TouchPointWP::instance()->api->invalidatePAT();
+			$api = TouchPointWP::instance()->api;
+			$api->invalidatePAT();
+
+			// The new values aren't saved yet, and the form saves them one at a time, so get the new token at the end of
+			// the request.  WordPress runs it once however many of these settings changed.
+			add_action('shutdown', [$api, 'renewPAT']);
 		}
 
 		return $new;
