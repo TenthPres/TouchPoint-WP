@@ -171,6 +171,67 @@ class Api_PAT_Test extends TestCase
         $this->assertSame('old-token', get_option('tp_api_pat'));
     }
 
+    public function testTokenIssuedUnderOtherSettingsIsReplaced(): void
+    {
+        $this->haveToken(issued: time());
+        $this->setOption('tp_api_pat_settings', 'for-another-host');
+
+        $this->api->get('Lookup/x');
+
+        $this->assertSame(['CreateUserAccessToken', 'DeleteUserAccessToken', 'x'], $this->endpoints());
+    }
+
+    /**
+     * @dataProvider unavailableLocks
+     */
+    public function testNoTokenIsCreatedWithoutTheLock(?int $result): void
+    {
+        $this->haveToken('2000-01-01T00:00:00');
+        $GLOBALS['wpdb'] = $this->lockAnswering($result);
+
+        try {
+            $this->api->get('Lookup/x');
+            $this->fail('Expected an exception.');
+        } catch (\tp\TouchPointWP\TouchPointWP_Exception) {
+        }
+
+        $this->assertSame([], $this->endpoints());
+    }
+
+    public static function unavailableLocks(): array
+    {
+        return ['held elsewhere' => [0], 'query failed' => [null]];
+    }
+
+    public function testTokenInItsLastDayIsUsedWhileAnotherRequestReplacesIt(): void
+    {
+        $this->haveToken(gmdate('Y-m-d\TH:i:s', time() + 3600));
+        $GLOBALS['wpdb'] = $this->lockAnswering(0);
+
+        $this->api->get('Lookup/x');
+
+        $this->assertSame(['x'], $this->endpoints());
+    }
+
+    private function lockAnswering(?int $result): object
+    {
+        return new class ($result) {
+            public function __construct(private ?int $result)
+            {
+            }
+
+            public function prepare($query)
+            {
+                return $query;
+            }
+
+            public function get_var($query)
+            {
+                return $this->result;
+            }
+        };
+    }
+
     public function testServerWithoutTokenNamesGetsTheDateAlone(): void
     {
         $this->createCodes = [400];

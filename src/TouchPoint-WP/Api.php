@@ -455,9 +455,9 @@ class Api
 			throw new TouchPointWP_Exception(__("Invalid or incomplete API Settings.", "TouchPoint-WP"), 170001);
 		}
 
-		$pat = $this->settings()->api_pat;
+		$pat = (string)$this->settings()->api_pat;
 
-		if ($pat && $this->checkPATValidity()) {
+		if ($pat !== '' && $this->isPATForTheseSettings() && $this->checkPATValidity()) {
 			return $pat;
 		}
 
@@ -500,20 +500,21 @@ class Api
 			// Another request may have changed these since this one first read them.
 			$this->forgetCachedPAT();
 			$current = (string)$this->settings()->api_pat;
+			$ours    = $current !== '' && $this->isPATForTheseSettings();
 
-			if ($current !== '' && $current !== $rejected && $this->checkPATValidity()) {
+			if ($ours && $current !== $rejected && $this->checkPATValidity()) {
 				return $current;
 			}
 
 			// A token this new being refused most likely isn't the token's fault, so another one wouldn't help.
 			$issued = (int)$this->settings()->api_pat_issued;
-			if ($current !== '' && $current === $rejected && time() - $issued < self::PAT_REJECTION_COOLDOWN) {
+			if ($ours && $current === $rejected && time() - $issued < self::PAT_REJECTION_COOLDOWN) {
 				return $current;
 			}
 
 			if (!$locked) {
 				// The current token may be inside its last day, so still usable.
-				if ($current !== '' && $current !== $rejected) {
+				if ($ours && $current !== $rejected && !$this->isPATExpired()) {
 					return $current;
 				}
 
@@ -549,7 +550,7 @@ class Api
 	/**
 	 * Take the PAT lock, waiting for it if another request has it.
 	 *
-	 * @return bool False if another request still has it.  True if it's ours, or if the database can't lock at all.
+	 * @return bool True if the lock is ours.
 	 */
 	private function lockPAT(): bool
 	{
@@ -561,7 +562,8 @@ class Api
 
 		$r = $wpdb->get_var($wpdb->prepare("SELECT GET_LOCK(%s, %d)", $this->patLockName(), self::PAT_LOCK_WAIT));
 
-		return $r === null || (int)$r === 1;
+		// Anything else, including null for a failed query, means the lock isn't ours.
+		return (int)$r === 1;
 	}
 
 
@@ -579,11 +581,46 @@ class Api
 
 
 	/**
-	 * Make the next read of the PAT options come from the database.
+	 * Identifies the host and account a PAT belongs to.
+	 */
+	private function patSettingsHash(): string
+	{
+		$s = $this->settings();
+
+		return hash('sha256', implode("\n", [$s->host, $s->api_user, $s->api_pass]));
+	}
+
+
+	/**
+	 * Whether the stored PAT was issued under the current host and credentials.  A request which was running while those
+	 * changed can store a token for the old ones.
+	 */
+	private function isPATForTheseSettings(): bool
+	{
+		$issuedFor = (string)$this->settings()->api_pat_settings;
+
+		// Tokens stored before this was recorded are assumed to match.
+		return $issuedFor === '' || $issuedFor === $this->patSettingsHash();
+	}
+
+
+	/**
+	 * Whether the stored PAT's expiration has passed.  Unlike checkPATValidity(), there's no renewal buffer.
+	 */
+	private function isPATExpired(): bool
+	{
+		$expires = $this->settings()->api_pat_expires;
+
+		return $expires && time() >= strtotime($expires);
+	}
+
+
+	/**
+	 * Make the next read of the PAT options, and the settings they depend on, come from the database.
 	 */
 	private function forgetCachedPAT(): void
 	{
-		foreach (['api_pat', 'api_pat_expires', 'api_pat_issued'] as $setting) {
+		foreach (['api_pat', 'api_pat_expires', 'api_pat_issued', 'api_pat_settings', 'host', 'api_user', 'api_pass'] as $setting) {
 			wp_cache_delete(TouchPointWP::SETTINGS_PREFIX . $setting, 'options');
 		}
 		wp_cache_delete('alloptions', 'options');
@@ -598,16 +635,28 @@ class Api
 	 */
 	public final function invalidatePAT(): void
 	{
-		$pat = $this->settings()->api_pat;
+		// Without the lock, a token another request is storing could be erased here without being deleted.  A settings
+		// change has to invalidate the token regardless, so carry on if the lock can't be had.
+		$locked = $this->lockPAT();
 
-		if ($pat) {
-			$this->deletePATFromServer($pat);
+		try {
+			$this->forgetCachedPAT();
+			$pat = $this->settings()->api_pat;
+
+			if ($pat) {
+				$this->deletePATFromServer($pat);
+			}
+
+			// remove it and what's known about it from the local settings
+			$this->settings()->set('api_pat', null, true);
+			$this->settings()->set('api_pat_expires', null, true);
+			$this->settings()->set('api_pat_issued', null, true);
+			$this->settings()->set('api_pat_settings', null, true);
+		} finally {
+			if ($locked) {
+				$this->unlockPAT();
+			}
 		}
-
-		// remove it and the expiration date from the local settings
-		$this->settings()->set('api_pat', null, true);
-		$this->settings()->set('api_pat_expires', null, true);
-		$this->settings()->set('api_pat_issued', null, true);
 	}
 
 
@@ -699,6 +748,7 @@ class Api
 		$this->settings()->set('api_pat', $response->personalAccessToken, true);
 		$this->settings()->set('api_pat_expires', $response->expirationDate ?? null, true);
 		$this->settings()->set('api_pat_issued', time(), true);
+		$this->settings()->set('api_pat_settings', $this->patSettingsHash(), true);
 
 		error_log("TouchPoint-WP INFO: PAT updated.");
 

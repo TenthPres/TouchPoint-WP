@@ -31,6 +31,7 @@ if ( ! defined('ABSPATH')) {
  * @property-read string       api_pat            The Personal Access Token used for newer API calls
  * @property-read string       api_pat_expires    The date/time when the PAT is expected to expire.
  * @property-read int          api_pat_issued     When the PAT was issued, as a Unix timestamp.
+ * @property-read string       api_pat_settings   Hash of the host and credentials the PAT was issued under.
  * @property-read string       api_script_name    The name of the script loaded into TouchPoint for API Interfacing
  * @property-read string       google_maps_api_key Google Maps API Key for embedded maps
  * @property-read string       google_geo_api_key Google Maps API Key for geocoding
