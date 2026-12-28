@@ -506,7 +506,7 @@ class Api
 			}
 
 			// A token this new being refused most likely isn't the token's fault, so another one wouldn't help.
-			$issued = (int)get_option('tp_api_pat_issued', 0);
+			$issued = (int)$this->settings()->api_pat_issued;
 			if ($current !== '' && $current === $rejected && time() - $issued < self::PAT_REJECTION_COOLDOWN) {
 				return $current;
 			}
@@ -583,9 +583,11 @@ class Api
 	 */
 	private function forgetCachedPAT(): void
 	{
-		foreach (['tp_api_pat', 'tp_api_pat_expires', 'tp_api_pat_issued', 'alloptions', 'notoptions'] as $key) {
-			wp_cache_delete($key, 'options');
+		foreach (['api_pat', 'api_pat_expires', 'api_pat_issued'] as $setting) {
+			wp_cache_delete(TouchPointWP::SETTINGS_PREFIX . $setting, 'options');
 		}
+		wp_cache_delete('alloptions', 'options');
+		wp_cache_delete('notoptions', 'options');
 	}
 
 
@@ -603,9 +605,9 @@ class Api
 		}
 
 		// remove it and the expiration date from the local settings
-		update_option('tp_api_pat', null);
-		update_option('tp_api_pat_expires', null);
-		update_option('tp_api_pat_issued', null);
+		$this->settings()->set('api_pat', null, true);
+		$this->settings()->set('api_pat_expires', null, true);
+		$this->settings()->set('api_pat_issued', null, true);
 	}
 
 
@@ -694,9 +696,9 @@ class Api
 			throw new TouchPointWP_Exception("Error Creating PAT: TouchPoint returned no token.", 179006);
 		}
 
-		update_option('tp_api_pat', $response->personalAccessToken);
-		update_option('tp_api_pat_expires', $response->expirationDate ?? null);
-		update_option('tp_api_pat_issued', time());
+		$this->settings()->set('api_pat', $response->personalAccessToken, true);
+		$this->settings()->set('api_pat_expires', $response->expirationDate ?? null, true);
+		$this->settings()->set('api_pat_issued', time(), true);
 
 		error_log("TouchPoint-WP INFO: PAT updated.");
 
